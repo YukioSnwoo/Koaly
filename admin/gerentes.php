@@ -1121,6 +1121,12 @@ function asignarSucursal(btn) {
 
     openModal('modalAsignarSucursal');
 }
+
+// "Registrar gerente" del panel llega con #nuevo: abre el formulario directo.
+// Espera a DOMContentLoaded porque openModal() está en admin.js, que carga en el pie.
+if (location.hash === '#nuevo') {
+    document.addEventListener('DOMContentLoaded', () => openModal('modalGerente'));
+}
 </script>
 
 <?php require 'footer.php'; ?>

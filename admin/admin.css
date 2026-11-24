@@ -758,6 +758,21 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 .pend__txt b{display:block;font-size:14px}
 .pend__txt small{display:block;color:var(--text-secondary);font-size:12px}
 .pend__it .btn{pointer-events:none}
+/* Aviso de stock bajo: se despliega en su lugar con producto, sucursal y unidades */
+.pend__it--lista{display:block}
+.pend__it--lista summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.pend__it--lista summary::-webkit-details-marker{display:none}
+.pend__it--lista:hover{background:var(--bg-accent-muted)}
+.pend__it--lista summary:focus-visible{outline:2px solid var(--acento);outline-offset:4px;border-radius:var(--radius)}
+.pend__filas{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:2px dashed var(--borde-fuerte);display:grid;gap:8px}
+.pend__filas li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px}
+.pend__filas li span{min-width:0;overflow-wrap:anywhere}
+.pend__filas li small{display:block;color:var(--text-secondary);font-size:12px}
+.pend__filas em{font-style:normal;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-warning)}
+.pend__filas em.is-critico{color:var(--text-danger)}
+.pend__mas{margin:8px 0 0;font-size:12px;color:var(--text-secondary)}
+.ticket__total span small{display:block;font-size:11px;opacity:.7}
+.panel-acciones{margin-top:1rem;display:flex;flex-wrap:wrap;gap:8px}
 .pend__mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .pend__mini .stat-card{padding:.8rem 1rem}
 
