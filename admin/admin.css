@@ -1001,3 +1001,74 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 /* Alta de gerente: la contraseña temporal le llega por correo (gerentes.php) */
 .acceso-por-correo{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:9px 12px;border-radius:var(--radius);background:var(--acento-suave);color:var(--acento-texto);font-size:13px;line-height:1.45}
 .acceso-por-correo .ti{font-size:17px;margin-top:1px}
+
+/* ── Select personalizado (admin.js), el mismo diseño que en el panel del gerente ──
+   Borde de tinta, sombra dura y foco los pone estilos/koaly.css. */
+.select-custom{position:relative;display:inline-block;vertical-align:middle;min-width:0;max-width:100%}
+.select-custom > select{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;opacity:0;pointer-events:none;
+}
+.select-custom-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;min-width:9.5rem;max-width:100%;
+  padding:7px 10px;
+  background:var(--superficie);color:var(--text-primary);
+  font:500 13px/1.3 var(--font);text-align:left;
+  cursor:pointer;white-space:nowrap;
+  transition:background-color .15s,box-shadow .15s;
+}
+.select-custom-trigger > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.select-custom-trigger:hover:not(:disabled){background:var(--acento-suave)}
+.select-custom-trigger.is-placeholder > span{color:var(--texto-3)}
+.select-custom-trigger:disabled{opacity:.55;cursor:not-allowed}
+.select-custom-arrow{width:14px;height:14px;flex-shrink:0;color:var(--acento-texto);transition:transform .2s ease}
+.select-custom.is-open .select-custom-arrow{transform:rotate(180deg)}
+
+/* Dentro de un formulario en columna, el campo ocupa todo el ancho */
+.suc__campo .select-custom,
+.ficha-admin__campo .select-custom,
+.modal-backdrop label .select-custom{display:block;width:100%}
+
+/* Ficha de inventario en modo "ver": el campo se lee como texto, igual que los inputs */
+.ficha-admin[data-modo="ver"] .select-custom-trigger{
+  padding:0;border-color:transparent;background:transparent;box-shadow:none;opacity:1;cursor:default;
+  font-size:15px;font-weight:600;color:var(--texto);
+}
+.ficha-admin[data-modo="ver"] .select-custom-arrow{display:none}
+
+.select-custom-panel{
+  position:fixed;z-index:9999;
+  max-height:300px;max-width:min(360px,calc(100vw - 16px));overflow-y:auto;
+  padding:6px;
+  background:var(--superficie);
+  opacity:0;visibility:hidden;transform:translateY(-6px);
+  transition:opacity .15s ease,transform .15s ease,visibility .15s;
+}
+.select-custom-panel.is-open{opacity:1;visibility:visible;transform:none}
+.select-custom-option{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:8px;
+  font:13px/1.3 var(--font);color:var(--texto);
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+.select-custom-option > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.select-custom-option.is-focused{background:var(--acento-suave);color:var(--acento-texto)}
+.select-custom-option.is-selected{background:var(--acento-suave-2);color:var(--acento-texto);font-weight:600}
+/* Palomita en la elegida: máscara con currentColor, sigue al tema claro/oscuro */
+.select-custom-option.is-selected::after{
+  content:'';width:14px;height:14px;flex-shrink:0;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.select-custom-option.is-disabled{color:var(--texto-4);font-style:italic;cursor:not-allowed}
+.select-custom-search{padding:2px 2px 8px;margin-bottom:6px;border-bottom:1px solid var(--superficie-3)}
+.select-custom-search-input{
+  width:100%;padding:7px 10px;
+  border:1.5px solid var(--borde);border-radius:8px;
+  background:var(--superficie-2);color:var(--texto);font:13px var(--font);
+}
+.select-custom-search-input:focus{outline:none;border-color:var(--acento);background:var(--superficie)}
+@media (prefers-reduced-motion:reduce){
+  .select-custom-panel,.select-custom-arrow,.select-custom-trigger{transition:none}
+}

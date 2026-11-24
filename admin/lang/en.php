@@ -360,6 +360,9 @@ return [
     // js
     'js.actualizado' => 'updated {hora}',
     'js.confirmar' => 'Confirm',
+    'js.seleccionar' => 'Select…',
+    'js.buscar' => 'Search…',
+    'js.buscar_opcion' => 'Search option',
     'js.dar_baja' => 'Terminate',
     'js.eliminar' => 'Delete permanently',
     'js.eliminar_titulo' => 'Permanently delete this manager?',

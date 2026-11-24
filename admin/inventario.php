@@ -876,6 +876,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (campo) campo.value = valor;
             });
             caja.querySelector('[name="nota"]').value = r.nota;
+            sincronizarSelects(caja);   // la categoría se llenó por código
         }
     }
 });

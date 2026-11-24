@@ -360,6 +360,9 @@ return [
     // js
     'js.actualizado' => 'actualizado {hora}',
     'js.confirmar' => 'Confirmar',
+    'js.seleccionar' => 'Seleccionar…',
+    'js.buscar' => 'Buscar…',
+    'js.buscar_opcion' => 'Buscar opción',
     'js.dar_baja' => 'Dar de baja',
     'js.eliminar' => 'Eliminar permanentemente',
     'js.eliminar_titulo' => '¿Eliminar al gerente permanentemente?',
