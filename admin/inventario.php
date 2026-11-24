@@ -361,7 +361,7 @@ if ($vista === 'solicitudes') {
                 <option value="<?= $c['id_categoria'] ?>" <?= $fCategoria == $c['id_categoria'] ? 'selected' : '' ?>><?= e(tValor('categoria', $c['nombre_categoria'])) ?></option>
             <?php endforeach; ?>
         </select>
-        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('comun.filtrar')) ?></button>
+        <?php // Sin botón "Filtrar": la búsqueda, la sucursal y la categoría se aplican solas ?>
     </form>
 </div>
 
