@@ -224,18 +224,19 @@ return [
     'ger.dar_baja' => 'Terminate',
 
     // inv (inventario global y solicitudes de producto)
-    'inv.subtitulo' => 'Read-only view across all branches',
+    'inv.subtitulo' => 'Company catalog: every product a branch can carry',
     'inv.subtitulo_solicitudes' => 'Requests from managers to add or remove products from the catalog',
-    'inv.tab_existencias' => 'Stock',
     'inv.tab_solicitudes' => 'Requests',
+    'inv.tab_catalogo' => 'Catalog',
+    'inv.col_precio' => 'Base price',
+    'inv.todos_estados' => 'All statuses',
+    'estado_producto.Activo' => 'Active',
+    'estado_producto.Proximamente' => 'Coming soon',
+    'estado_producto.Descontinuado' => 'Discontinued',
     'inv.n_por_revisar' => ['{n} to review', '{n} to review'],
     'inv.buscar' => 'Search product',
     'inv.todas_categorias' => 'All categories',
-    'inv.col_existencias' => 'Stock',
-    'inv.vacio' => 'No products in inventory.',
-    'inv.bajo_stock' => 'Low stock',
-    'inv.suficiente' => 'In stock',
-    'inv.descontinuado' => 'Discontinued',
+    'inv.vacio' => 'No products in the catalog.',
 
     // sol (solicitudes de producto)
     'sol.estado.Pendiente' => 'To review',

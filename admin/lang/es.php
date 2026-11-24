@@ -224,18 +224,19 @@ return [
     'ger.dar_baja' => 'Dar de baja',
 
     // inv (inventario global y solicitudes de producto)
-    'inv.subtitulo' => 'Consulta de solo lectura entre todas las sucursales',
+    'inv.subtitulo' => 'Catálogo de la empresa: todos los productos que una sucursal puede manejar',
     'inv.subtitulo_solicitudes' => 'Solicitudes de los gerentes para agregar o eliminar productos del catálogo',
-    'inv.tab_existencias' => 'Existencias',
     'inv.tab_solicitudes' => 'Solicitudes',
+    'inv.tab_catalogo' => 'Catálogo',
+    'inv.col_precio' => 'Precio base',
+    'inv.todos_estados' => 'Todos los estados',
+    'estado_producto.Activo' => 'Activo',
+    'estado_producto.Proximamente' => 'Próximamente',
+    'estado_producto.Descontinuado' => 'Descontinuado',
     'inv.n_por_revisar' => ['{n} por revisar', '{n} por revisar'],
     'inv.buscar' => 'Buscar producto',
     'inv.todas_categorias' => 'Todas las categorías',
-    'inv.col_existencias' => 'Existencias',
-    'inv.vacio' => 'No hay productos en inventario.',
-    'inv.bajo_stock' => 'Bajo stock',
-    'inv.suficiente' => 'Suficiente',
-    'inv.descontinuado' => 'Descontinuado',
+    'inv.vacio' => 'No hay productos en el catálogo.',
 
     // sol (solicitudes de producto)
     'sol.estado.Pendiente' => 'Por revisar',
