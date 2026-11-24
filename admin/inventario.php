@@ -227,7 +227,13 @@ if ($esAjax) {
 }
 
 // Listados para filtros
-$sucursales = $pdo->query("SELECT id_sucursal, nombre FROM Sucursales WHERE estado = 'Activa' ORDER BY nombre")->fetchAll();
+// Todas las sucursales, no solo las activas: una inactiva (p. ej. sin gerente) conserva su
+// inventario y sus solicitudes, que se listan en "Todas" y también deben poder filtrarse.
+$sucursales = $pdo->query("SELECT id_sucursal, nombre, estado FROM Sucursales ORDER BY estado <> 'Activa', nombre")->fetchAll();
+foreach ($sucursales as &$s) {
+    $s['etiqueta'] = $s['estado'] === 'Activa' ? $s['nombre'] : $s['nombre'] . ' (' . t('estado_sucursal.Inactiva') . ')';
+}
+unset($s);
 $categorias = $pdo->query("SELECT id_categoria, nombre_categoria FROM Categorias ORDER BY nombre_categoria")->fetchAll();
 
 // Solicitudes que esperan al admin. El botón "Solicitudes" se pinta según cuántas hay:
@@ -346,7 +352,7 @@ if ($vista === 'solicitudes') {
         <select name="sucursal" class="select">
             <option value=""><?= e(t('comun.todas_sucursales')) ?></option>
             <?php foreach ($sucursales as $s): ?>
-                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['nombre']) ?></option>
+                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['etiqueta']) ?></option>
             <?php endforeach; ?>
         </select>
         <select name="categoria" class="select">
@@ -455,7 +461,7 @@ if ($vista === 'solicitudes') {
         <select name="sucursal" class="select">
             <option value=""><?= e(t('comun.todas_sucursales')) ?></option>
             <?php foreach ($sucursales as $s): ?>
-                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['nombre']) ?></option>
+                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['etiqueta']) ?></option>
             <?php endforeach; ?>
         </select>
     </form>
