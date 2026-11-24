@@ -83,7 +83,6 @@ $resumenSucursales = tn('nav.sucursales_activas', $sucursalesActivas);
                     data-texto-abrir="<?= e(t('nav.menu_abrir')) ?>" data-texto-cerrar="<?= e(t('nav.menu_cerrar')) ?>">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
             </button>
-            <p class="admin-topbar__titulo">Koaly <span><?= e(t('nav.administracion')) ?></span></p>
         </div>
         <div class="admin-topbar__der">
             <?= menuPerfil($pdo, (int) $admin['id_usuario'], [

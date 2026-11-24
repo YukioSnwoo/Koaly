@@ -120,18 +120,6 @@ button{font:inherit}
   border-bottom:2px solid var(--tinta);
 }
 .admin-topbar__izq{display:flex;align-items:center;gap:12px;min-width:0}
-.admin-topbar__titulo{
-  display:flex;align-items:center;gap:9px;
-  font-family:var(--fuente-titulo);
-  font-size:17px;font-weight:700;
-  color:var(--texto);
-  white-space:nowrap;
-}
-.admin-topbar__titulo::before{
-  content:'';width:10px;height:10px;border-radius:3px;
-  background:var(--acento);box-shadow:0 0 0 4px var(--acento-suave-2);
-}
-.admin-topbar__titulo span{font-family:var(--fuente-texto);font-size:15px;font-weight:500;color:var(--texto-3)}
 .admin-topbar__der{display:flex;align-items:center;gap:14px;flex-shrink:0}
 .admin-topbar .sidebar-toggle{display:none}
 
@@ -405,7 +393,8 @@ button{font:inherit}
   border-radius:6px;
   transition:color .15s,background .15s;
 }
-.icon-btn:hover{color:var(--acento-texto);background:var(--acento-suave)}
+.icon-btn:hover:not(:disabled){color:var(--acento-texto);background:var(--acento-suave)}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
 .icon-btn i{font-size:15px}
 
 /* ── Solicitudes de producto (inventario.php?vista=solicitudes) ── */
@@ -647,7 +636,6 @@ button{font:inherit}
   .ficha-admin__imagen{max-width:220px}
 }
 @media(max-width:480px){
-  .admin-topbar__titulo span{display:none}
   .admin-topbar__der{gap:8px}
   .stats-grid,.stats-grid--3{grid-template-columns:1fr}
 }
@@ -776,7 +764,8 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 /* ── Sucursales: filas con franja de estado ── */
 .lista{display:flex;flex-direction:column;gap:14px}
 .suc{
-  display:grid;grid-template-columns:8px minmax(0,1.4fr) minmax(0,1fr) auto auto;align-items:center;gap:16px;
+  /* Estado y botón con ancho fijo: así "Gerente" queda alineado en todas las filas */
+  display:grid;grid-template-columns:8px minmax(0,1.4fr) minmax(0,1fr) 7.5rem 9.5rem;align-items:center;gap:16px;
   padding:0 16px 0 0;overflow:hidden;
   background:var(--surface-1);
   border:2px solid var(--tinta);border-radius:var(--radius-lg);box-shadow:5px 5px 0 var(--tinta);
@@ -789,12 +778,16 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 .suc__nombre small{display:block;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .suc__gerente{font-size:12px;color:var(--text-secondary)}
 .suc__gerente b{display:block;font-size:13px;font-weight:500;color:var(--text-primary)}
-.suc__acc{display:flex;gap:6px}
+.suc > .badge{justify-self:start}
+.suc__acc{display:flex;justify-content:flex-end;gap:6px}
 
 @media(max-width:900px){
   .hero{grid-template-columns:1fr}
-  .suc{grid-template-columns:8px minmax(0,1fr) auto}
-  .suc__gerente,.suc__acc{display:none}
+  .suc{grid-template-columns:8px minmax(0,1fr) auto;row-gap:0}
+  .suc__gerente{display:none}
+  /* El botón baja a una segunda fila: sin él no habría cómo abrir la sucursal en el celular */
+  .suc__tab{grid-row:span 2}
+  .suc__acc{grid-column:2/-1;justify-content:flex-start;padding-bottom:14px}
 }
 @media (prefers-reduced-motion:reduce){
   .ticket{animation:none}
