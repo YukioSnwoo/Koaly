@@ -1072,3 +1072,21 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 @media (prefers-reduced-motion:reduce){
   .select-custom-panel,.select-custom-arrow,.select-custom-trigger{transition:none}
 }
+
+/* ── Inventario global: catálogo de productos ── */
+.cat-prod{display:flex;align-items:center;gap:10px;min-width:0}
+.cat-prod__img{
+  width:40px;height:40px;flex-shrink:0;object-fit:cover;
+  display:grid;place-items:center;
+  border:1.5px solid var(--borde-fuerte);border-radius:8px;background:var(--superficie-2);
+  font-family:var(--fuente-titulo);font-size:13px;font-weight:800;color:var(--acento-texto);
+}
+.cat-prod__txt{min-width:0}
+.cat-prod__txt b{display:block;font-weight:600}
+.cat-prod__txt small{display:block;max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted)}
+.cat-num,.table th.cat-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 7 columnas: en pantallas angostas la tabla se desliza de lado (.table-wrap) en vez de apretarse */
+#tblInventario{min-width:900px;table-layout:auto}   /* .table es "fixed" (columnas iguales); aquí cada columna mide lo que su contenido */
+#tblInventario .cat-prod{min-width:280px}   /* en una celda de tabla min-width solo funciona sobre el contenido */
+#tblInventario td{white-space:nowrap}
+#tblInventario td:first-child{white-space:normal}
