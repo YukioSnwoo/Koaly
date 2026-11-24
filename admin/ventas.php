@@ -9,28 +9,48 @@ if ($esAjax) {
     }
     require_once __DIR__ . '/database.php';
     require_once __DIR__ . '/i18n.php';
+    // Hora de México, como header.php: sin esto el refresco usaría la hora del servidor (UTC)
+    // y las ventas de la noche se pasarían al día siguiente.
+    date_default_timezone_set('America/Mexico_City');
+    $pdo->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
 } else {
     require 'header.php';
     require 'sidebar.php';
 }
 
-$fSucursal = $_GET['sucursal'] ?? '';
-$fFecha = $_GET['fecha'] ?? date('Y-m-d');
+require_once __DIR__ . '/metricas_ventas.php';
 
+// Filtros: la sucursal es un id o vacío; la fecha, un día real AAAA-MM-DD (si no, hoy).
+// Validarlos evita que se pinten tal cual en la página (XSS) y los errores con ?x[]=.
+$fSucursal = $_GET['sucursal'] ?? '';
+$fSucursal = is_string($fSucursal) && ctype_digit($fSucursal) ? $fSucursal : '';
+$fFecha = $_GET['fecha'] ?? '';
+$dFecha = is_string($fFecha) ? DateTimeImmutable::createFromFormat('!Y-m-d', $fFecha) : false;
+$fFecha = $dFecha && $dFecha->format('Y-m-d') === $fFecha ? $fFecha : date('Y-m-d');
+
+/** Condición del día (por rango, para usar el índice de fecha_hora) y de la sucursal. */
+function condicionVentas(string $fFecha, string $fSucursal): array
+{
+    $desde = new DateTimeImmutable($fFecha);
+    $where = 'v.fecha_hora >= ? AND v.fecha_hora < ?';
+    $params = [$desde->format('Y-m-d 00:00:00'), $desde->modify('+1 day')->format('Y-m-d 00:00:00')];
+    if ($fSucursal !== '') {
+        $where .= ' AND v.id_sucursal = ?';
+        $params[] = (int) $fSucursal;
+    }
+    return [$where, $params];
+}
+
+/** KPIs con las mismas reglas que Reportes y el panel (venta neta, sin IVA). */
 function obtenerStatsVentas(PDO $pdo, string $fFecha, string $fSucursal): array
 {
-    $sql = "SELECT COALESCE(SUM(total), 0) AS total_ventas,
-                    COALESCE(AVG(total), 0) AS ticket_promedio,
-                    COUNT(*) AS num_transacciones
-             FROM Ventas WHERE DATE(fecha_hora) = ?";
-    $params = [$fFecha];
-    if ($fSucursal !== '') {
-        $sql .= " AND id_sucursal = ?";
-        $params[] = $fSucursal;
-    }
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-    return $stmt->fetch();
+    [$where, $params] = condicionVentas($fFecha, $fSucursal);
+    $m = metricasVentas($pdo, $where, $params);
+    return [
+        'total_ventas' => $m['venta_neta'],
+        'ticket_promedio' => $m['ticket'],
+        'num_transacciones' => $m['num_ventas'],
+    ];
 }
 
 function obtenerVentas(PDO $pdo, string $fFecha, string $fSucursal): array
@@ -41,13 +61,9 @@ function obtenerVentas(PDO $pdo, string $fFecha, string $fSucursal): array
             INNER JOIN Sucursales s ON s.id_sucursal = v.id_sucursal
             INNER JOIN Usuarios u ON u.id_usuario = v.id_cajero
             INNER JOIN Metodos_Pago mp ON mp.id_metodo_pago = v.id_metodo_pago
-            WHERE DATE(v.fecha_hora) = ?";
-    $params = [$fFecha];
-    if ($fSucursal !== '') {
-        $sql .= " AND v.id_sucursal = ?";
-        $params[] = $fSucursal;
-    }
-    $sql .= " ORDER BY v.fecha_hora DESC";
+            WHERE ";
+    [$where, $params] = condicionVentas($fFecha, $fSucursal);
+    $sql .= $where . " ORDER BY v.fecha_hora DESC";
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll();
@@ -88,7 +104,8 @@ if ($esAjax) {
     exit;
 }
 
-$sucursales = $pdo->query("SELECT id_sucursal, nombre FROM Sucursales WHERE estado = 'Activa' ORDER BY nombre")->fetchAll();
+// Todas las sucursales: las inactivas también tienen ventas que se pueden consultar
+$sucursales = $pdo->query("SELECT id_sucursal, nombre, estado FROM Sucursales ORDER BY estado <> 'Activa', nombre")->fetchAll();
 ?>
 
 <div class="page-header">
@@ -118,10 +135,10 @@ $sucursales = $pdo->query("SELECT id_sucursal, nombre FROM Sucursales WHERE esta
         <select name="sucursal" class="select">
             <option value=""><?= e(t('comun.todas_sucursales')) ?></option>
             <?php foreach ($sucursales as $s): ?>
-                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['nombre']) ?></option>
+                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['estado'] === 'Activa' ? $s['nombre'] : $s['nombre'] . ' (' . t('estado_sucursal.Inactiva') . ')') ?></option>
             <?php endforeach; ?>
         </select>
-        <input type="date" name="fecha" class="input" value="<?= $fFecha ?>">
+        <input type="date" name="fecha" class="input" value="<?= e($fFecha) ?>" max="<?= date('Y-m-d') ?>">
         <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('comun.filtrar')) ?></button>
     </form>
 </div>
@@ -129,7 +146,7 @@ $sucursales = $pdo->query("SELECT id_sucursal, nombre FROM Sucursales WHERE esta
 <div class="table-wrap">
     <table class="table">
         <thead><tr>
-            <th><?= e(t('ventas.col_folio')) ?></th><th><?= e(t('comun.sucursal')) ?></th><th><?= e(t('comun.cajero')) ?></th><th><?= e(t('ventas.col_hora')) ?></th><th><?= e(t('ventas.col_pago')) ?></th><th><?= e(t('comun.total')) ?></th>
+            <th><?= e(t('ventas.col_folio')) ?></th><th><?= e(t('comun.sucursal')) ?></th><th><?= e(t('comun.cajero')) ?></th><th><?= e(t('ventas.col_hora')) ?></th><th><?= e(t('ventas.col_pago')) ?></th><th><?= e(t('ventas.col_total')) ?></th>
         </tr></thead>
         <tbody id="tblVentasBody"><?= renderFilasVentas($ventas) ?></tbody>
     </table>

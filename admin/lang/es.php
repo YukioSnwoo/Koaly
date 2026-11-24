@@ -342,7 +342,8 @@ return [
 
     // ventas
     'ventas.subtitulo' => 'Historial consolidado de todas las sucursales',
-    'ventas.kpi_ventas' => 'Ventas del día',
+    'ventas.kpi_ventas' => 'Venta neta del día',
+    'ventas.col_total' => 'Cobrado (con IVA)',
     'ventas.kpi_ticket' => 'Ticket promedio',
     'ventas.kpi_transacciones' => 'Transacciones del día',
     'ventas.col_folio' => 'Folio',

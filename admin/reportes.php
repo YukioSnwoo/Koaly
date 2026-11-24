@@ -30,14 +30,24 @@ $hayVentas = $actual['num_ventas'] > 0;
 $hayGanancia = (bool) array_filter($tendencia['utilidad'], fn($v) => $v !== null);
 
 // Comparativo por sucursal
-$sucursales = $pdo->query("SELECT id_sucursal, nombre FROM Sucursales WHERE estado = 'Activa' ORDER BY nombre")->fetchAll();
+// Las activas y también las inactivas que vendieron en el periodo (o en el anterior):
+// si no, sus ventas cuentan en el total de arriba pero no aparecen en ninguna fila.
+$stmt = $pdo->prepare("
+    SELECT s.id_sucursal, s.nombre, s.estado
+    FROM Sucursales s
+    WHERE s.estado = 'Activa'
+       OR EXISTS (SELECT 1 FROM Ventas v WHERE v.id_sucursal = s.id_sucursal AND v.fecha_hora >= ? AND v.fecha_hora < ?)
+    ORDER BY s.nombre
+");
+$stmt->execute([$paramsAnterior[0], $paramsActual[1]]);
+$sucursales = $stmt->fetchAll();
 $comparativo = [];
 foreach ($sucursales as $s) {
     $cond = "v.id_sucursal = ? AND $condPeriodo";
     $m = metricasVentas($pdo, $cond, array_merge([$s['id_sucursal']], $paramsActual));
     $ant = metricasVentas($pdo, $cond, array_merge([$s['id_sucursal']], $paramsAnterior));
     $comparativo[] = [
-        'nombre'    => $s['nombre'],
+        'nombre'    => $s['estado'] === 'Activa' ? $s['nombre'] : $s['nombre'] . ' (' . t('estado_sucursal.Inactiva') . ')',
         'neta'      => round($m['venta_neta'], 2),
         'utilidad'  => $m['utilidad'] !== null ? round($m['utilidad'], 2) : null,
         'margen'    => $m['margen'],

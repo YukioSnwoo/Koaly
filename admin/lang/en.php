@@ -342,7 +342,8 @@ return [
 
     // ventas
     'ventas.subtitulo' => 'Consolidated history of all branches',
-    'ventas.kpi_ventas' => 'Sales for the day',
+    'ventas.kpi_ventas' => 'Net sales for the day',
+    'ventas.col_total' => 'Charged (VAT incl.)',
     'ventas.kpi_ticket' => 'Average ticket',
     'ventas.kpi_transacciones' => 'Transactions for the day',
     'ventas.col_folio' => 'Ticket',
