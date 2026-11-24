@@ -153,7 +153,7 @@ if ($idGrafica > 0) {
 <?php endif; ?>
 
 <div style="margin-top:1rem;display:flex;gap:8px">
-    <a href="sucursales.php" class="btn btn--primary"><i class="ti ti-plus"></i><?= e(t('suc.nueva')) ?></a>
+    <a href="sucursales.php#nueva" class="btn btn--primary"><i class="ti ti-plus"></i><?= e(t('suc.nueva')) ?></a>
     <a href="gerentes.php" class="btn btn--primary"><i class="ti ti-user-plus"></i><?= e(t('ger.registrar')) ?></a>
 </div>
 

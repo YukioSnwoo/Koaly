@@ -761,37 +761,91 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 .pend__mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .pend__mini .stat-card{padding:.8rem 1rem}
 
-/* ── Sucursales: filas con franja de estado ── */
+/* ── Sucursales: fichas que se abren en su lugar (<details>) ── */
 .lista{display:flex;flex-direction:column;gap:14px}
 .suc{
-  /* Estado y botón con ancho fijo: así "Gerente" queda alineado en todas las filas */
-  display:grid;grid-template-columns:8px minmax(0,1.4fr) minmax(0,1fr) 7.5rem 9.5rem;align-items:center;gap:16px;
-  padding:0 16px 0 0;overflow:hidden;
+  --franja:var(--text-success);
   background:var(--surface-1);
-  border:2px solid var(--tinta);border-radius:var(--radius-lg);box-shadow:5px 5px 0 var(--tinta);
+  border:2px solid var(--tinta);border-radius:var(--radius-lg);
+  /* La franja de estado es una sombra interior: cubre la ficha completa, cerrada o abierta */
+  box-shadow:inset 8px 0 0 var(--franja),5px 5px 0 var(--tinta);
+  overflow:hidden;
+  scroll-margin-top:84px;   /* al volver de guardar, la ficha queda visible bajo la barra superior */
 }
-.suc__tab{align-self:stretch;background:var(--text-success)}
-.suc--warn .suc__tab{background:var(--text-warning)}
-.suc--bad .suc__tab{background:var(--text-danger)}
-.suc__nombre{padding:14px 0;min-width:0}
+.suc--warn{--franja:var(--text-warning)}
+.suc--bad{--franja:var(--text-danger)}
+
+/* Fila de resumen: estado y botón con ancho fijo para que "Gerente" quede alineado entre fichas */
+.suc__fila{
+  display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 7.5rem 9.5rem;align-items:center;gap:16px;
+  padding:0 16px 0 24px;
+  cursor:pointer;list-style:none;
+}
+.suc__fila::-webkit-details-marker{display:none}
+.suc__fila:focus-visible{outline:3px solid var(--acento);outline-offset:-6px;border-radius:var(--radius-lg)}
+.suc__nombre{display:block;padding:14px 0;min-width:0}
 .suc__nombre b{display:block;font-family:var(--font-display);font-weight:700;font-size:16px}
 .suc__nombre small{display:block;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.suc__gerente{font-size:12px;color:var(--text-secondary)}
-.suc__gerente b{display:block;font-size:13px;font-weight:500;color:var(--text-primary)}
-.suc > .badge{justify-self:start}
-.suc__acc{display:flex;justify-content:flex-end;gap:6px}
+.suc__gerente{display:block;font-size:12px;color:var(--text-secondary);min-width:0}
+.suc__gerente b{display:block;font-size:13px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suc__fila > .badge{justify-self:start}
+.suc__acc{display:flex;justify-content:flex-end}
+.suc__acc .ti{font-size:14px;transition:transform .2s ease}
+.suc[open] .suc__acc .ti{transform:rotate(180deg)}
+.suc[open] .suc__abrir,
+.suc:not([open]) .suc__cerrar{display:none}
+
+/* Contenido de la ficha abierta */
+.suc__detalle{
+  display:grid;gap:18px;
+  margin:0 16px 0 24px;padding:16px 0 18px;
+  border-top:2px dashed var(--borde-fuerte);
+  animation:suc-abre .18s ease-out;
+}
+@keyframes suc-abre{from{opacity:0;transform:translateY(-4px)}}
+.suc__aviso{margin:0;padding:8px 12px;border-radius:var(--radius);font-size:13px;font-weight:500}
+.suc__aviso--error{background:var(--bg-danger);color:var(--text-danger)}
+.suc__aviso--ok{background:var(--bg-success);color:var(--text-success)}
+
+.suc__datos{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px 40px;margin:0}
+.suc__datos dt,
+.suc__campo > span{
+  font-family:var(--fuente-dato);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--texto-3);
+}
+.suc__datos dd{margin:4px 0 0;font-family:var(--font-display);font-weight:700;font-size:18px}
+.suc__cajeros{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;list-style:none}
+.suc__cajeros li{
+  font-family:var(--font);font-size:12px;font-weight:500;
+  padding:2px 10px;border:1.5px solid var(--borde-fuerte);border-radius:999px;background:var(--superficie);
+}
+.suc__vacio{font-family:var(--font);font-size:13px;font-weight:400;color:var(--text-muted)}
+
+/* Nombre, dirección, teléfono / gerente, estado y Guardar / la regla debajo */
+.suc__form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;align-items:end}
+.suc__campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.suc__campo .input,.suc__campo .select{width:100%}
+.suc__guardar{justify-self:end}
+.suc__regla{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text-muted)}
 
 @media(max-width:900px){
   .hero{grid-template-columns:1fr}
-  .suc{grid-template-columns:8px minmax(0,1fr) auto;row-gap:0}
+  .suc__fila{grid-template-columns:minmax(0,1fr) auto;row-gap:0;padding-left:20px}
   .suc__gerente{display:none}
-  /* El botón baja a una segunda fila: sin él no habría cómo abrir la sucursal en el celular */
-  .suc__tab{grid-row:span 2}
-  .suc__acc{grid-column:2/-1;justify-content:flex-start;padding-bottom:14px}
+  /* El botón baja a una segunda fila: sin él no habría cómo abrir la ficha en el celular */
+  .suc__acc{grid-column:1/-1;justify-content:flex-start;padding-bottom:14px}
+  .suc__detalle{margin-left:20px}
+  .suc__datos{grid-template-columns:1fr 1fr;gap:12px 16px}
+  .suc__datos > div:last-child{grid-column:1/-1}
+  .suc__form{grid-template-columns:1fr}
+  .suc__regla{order:1}
+  .suc__guardar{order:2;justify-self:stretch}
 }
 @media (prefers-reduced-motion:reduce){
   .ticket{animation:none}
   .pend__it{transition:none}
+  .suc__detalle{animation:none}
+  .suc__acc .ti{transition:none}
 }
 
 /* ── Árbol de empleados del gerente (modal en gerentes.php) ── */
