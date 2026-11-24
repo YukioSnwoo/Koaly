@@ -11,6 +11,11 @@ if (!isset($_SESSION['id_usuario']) || $_SESSION['id_rol'] !== 1) {
 // Conexión a BD
 require_once __DIR__ . '/database.php';
 
+// Hora de México para date() y para las fechas de MariaDB, como gerente/guardia.php.
+// Sin esto, en un servidor en UTC, después de las 18:00 "hoy" ya es mañana.
+date_default_timezone_set('America/Mexico_City');
+$pdo->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
+
 // Datos del usuario en sesión
 $stmt = $pdo->prepare("SELECT id_usuario, nombre, email, id_rol, id_sucursal FROM Usuarios WHERE id_usuario = ? LIMIT 1");
 $stmt->execute([$_SESSION['id_usuario']]);

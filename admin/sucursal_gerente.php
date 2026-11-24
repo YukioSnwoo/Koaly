@@ -77,9 +77,9 @@ function asignarSucursalAGerente(PDO $pdo, int $idGerente, int $idSucursalNueva)
         $pdo->prepare("
             UPDATE Sucursales s
             SET s.estado = ?, s.fecha_inicio_estado = ?
-            WHERE s.id_sucursal = ? AND s.estado <> ?
+            WHERE s.id_sucursal = ? AND s.estado = ?
               AND NOT EXISTS (SELECT 1 FROM Usuarios u WHERE u.id_sucursal = s.id_sucursal AND u.id_rol = 2)
-        ")->execute([SUCURSAL_INACTIVA, $hoy, $idSucursalAnterior, SUCURSAL_INACTIVA]);
+        ")->execute([SUCURSAL_INACTIVA, $hoy, $idSucursalAnterior, SUCURSAL_ACTIVA]);   // si ya estaba inactiva (p. ej. Mantenimiento), se queda como estaba
     }
 
     if ($propia) {

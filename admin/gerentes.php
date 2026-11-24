@@ -524,7 +524,8 @@ $todasSucursales = $pdo->query("
                             <button class="icon-btn" title="<?= e(t('ger.asignar_sucursal')) ?>" onclick="asignarSucursal(this)"
                                 data-id="<?= (int) $g['id_usuario'] ?>"
                                 data-nombre="<?= htmlspecialchars($g['nombre'], ENT_QUOTES) ?>"
-                                data-sucursal="<?= $g['id_sucursal'] !== null ? (int) $g['id_sucursal'] : '' ?>"><i class="ti ti-arrows-exchange"></i></button>
+                                data-sucursal="<?= $g['id_sucursal'] !== null ? (int) $g['id_sucursal'] : '' ?>"
+                                <?= $g['estado'] === 'Baja' ? 'disabled' : '' ?>><i class="ti ti-arrows-exchange"></i></button>
                             <button class="icon-btn" title="<?= e(t('ger.empleados')) ?>" onclick="verEmpleados(this)"
                                 data-id="<?= (int) $g['id_usuario'] ?>"
                                 data-nombre="<?= htmlspecialchars($g['nombre'], ENT_QUOTES) ?>"

@@ -94,6 +94,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $estadoFinal = $estadoSolicitado;
             }
+            // "Inactiva" en el formulario agrupa Mantenimiento, Cierre_Temporal y Cierre_Definitivo:
+            // si ya estaba en uno de esos, conserva el que tenía y su fecha.
+            if ($estadoFinal === SUCURSAL_INACTIVA && $actual['estado'] !== SUCURSAL_ACTIVA) {
+                $estadoFinal = $actual['estado'];
+            }
 
             $fechaEstado = $actual['estado'] === $estadoFinal ? null : date('Y-m-d');
 
@@ -156,13 +161,15 @@ foreach ($sucursales as $sucursal) {
 
 // Se incluyen gerentes libres y el gerente actual para poder conservarlo.
 $stmt = $pdo->prepare("
-    SELECT id_usuario, nombre
+    SELECT id_usuario, nombre, id_sucursal
     FROM Usuarios
     WHERE id_rol = 2 AND estado <> 'Baja' AND (id_sucursal IS NULL OR id_sucursal = ?)
     ORDER BY nombre
 ");
 $stmt->execute([$idSeleccionada]);
 $gerentes = $stmt->fetchAll();
+// Para una sucursal nueva solo sirven los libres (sin el gerente de la que se está viendo).
+$gerentesLibres = array_values(array_filter($gerentes, fn($g) => $g['id_sucursal'] === null));
 
 $cajeros = [];
 if ($sucursalSeleccionada) {
@@ -310,7 +317,7 @@ if ($sucursalSeleccionada) {
             <label style="display:block;margin-bottom:1rem"><?= e(t('comun.gerente')) ?>
                 <select name="id_gerente" class="select" style="width:100%">
                     <option value=""><?= e(t('comun.sin_asignar')) ?></option>
-                    <?php foreach ($gerentes as $g): ?><option value="<?= $g['id_usuario'] ?>"><?= htmlspecialchars($g['nombre']) ?></option><?php endforeach; ?>
+                    <?php foreach ($gerentesLibres as $g): ?><option value="<?= $g['id_usuario'] ?>"><?= htmlspecialchars($g['nombre']) ?></option><?php endforeach; ?>
                 </select>
                 <span style="display:block;color:var(--text-muted);font-size:12px;margin-top:4px"><?= e(t('suc.nueva_sin_gerente')) ?></span>
             </label>
