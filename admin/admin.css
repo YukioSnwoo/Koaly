@@ -82,7 +82,8 @@ button{font:inherit}
   box-shadow:inset 0 0 0 2px var(--peligro);
   animation:alerta-latido 1.6s ease-in-out infinite;
 }
-.sidebar-nav .sidebar-link.sidebar-link--alerta.con-indicador{background:var(--peligro);color:#fff}
+.sidebar-nav .sidebar-link.sidebar-link--alerta.con-indicador,
+.sidebar-nav:not(.lista) .sidebar-link.sidebar-link--alerta.active{background:var(--peligro);color:#fff}
 .sidebar-pill{
   margin-left:auto;
   min-width:24px;
