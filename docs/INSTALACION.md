@@ -11,6 +11,7 @@ Koaly ya funciona en línea en [koalicius.com](https://koalicius.com/) y para us
 - [Primeros datos](#primeros-datos)
 - [Despliegue en Hostinger](#despliegue-en-hostinger)
 - [Modo mantenimiento](#modo-mantenimiento)
+- [Impresora de tickets](#impresora-de-tickets)
 - [Cambios a la base de datos](#cambios-a-la-base-de-datos)
 - [Problemas comunes](#problemas-comunes)
 
@@ -168,6 +169,51 @@ Deja el sitio encendido en Hostinger pero sin que nadie pueda entrar: cualquier 
 
 ---
 
+## Impresora de tickets
+
+La caja imprime el ticket de venta, el arqueo, el retiro y el corte. Se configura en cada computadora, con el botón **Impresora** del encabezado de la caja. La configuración se guarda en esa computadora, no en la cuenta del cajero.
+
+| Cómo imprimir | Navegador | Qué hace falta |
+| :-- | :-- | :-- |
+| Ventana de impresión del navegador | Cualquiera | Una impresora instalada en el sistema, con su driver. Es lo que viene de fábrica. |
+| Directo a la térmica por cable USB | Chrome o Edge | Nada más: no lleva driver. |
+| Directo a la térmica por Bluetooth | Chrome o Edge | Emparejar la impresora en los ajustes de Bluetooth del sistema. |
+| Programa Koaly Impresora | **Safari** (o cualquiera) en Mac | Instalar el programa una vez (abajo) y emparejar la impresora por Bluetooth. |
+
+Las tres opciones directas mandan el ticket en ESC/POS, el idioma de las térmicas genéricas de 58 y 80 mm. Así el ticket sale sin ventana de impresión. En la misma pantalla se elige el ancho del papel (58 mm = 32 columnas, 80 mm = 48) y, si en lugar de á, ñ o ¿ salen símbolos raros, la opción **sin acentos**. **Imprimir prueba** saca una regla de columnas, los acentos y un total para revisarlo.
+
+Si la impresión directa falla (impresora apagada, sin papel o fuera de alcance), la caja avisa y abre la ventana de impresión, para que la venta no se quede sin ticket.
+
+> **No** agregues la térmica en *Ajustes del Sistema → Impresoras y escáneres*. En Mac no tiene driver, y si macOS se queda con ella, Koaly ya no puede mandarle el ticket directo.
+
+### Mac con Safari: programa Koaly Impresora
+
+Safari no deja que una página web hable con USB ni con Bluetooth, ni que una página https llame a un programa local por http. Por eso, en Mac, la caja le manda el ticket a un programa pequeño que corre en la misma computadora ([`impresora-mac/`](../impresora-mac/)). El programa escucha en `https://127.0.0.1:17777` y lo escribe a la impresora por Bluetooth. Solo usa Python 3, sin nada extra.
+
+1. **Emparejar la impresora.** *Ajustes del Sistema → Bluetooth*, enciende la térmica y dale *Conectar* (si pide PIN, suele ser `0000` o `1234`). Las de 58 mm suelen anunciarse con un nombre como `POS58C7`.
+2. **Instalar el programa.** En la Terminal, desde la carpeta del proyecto:
+
+   ```bash
+   bash impresora-mac/instalar.sh
+   ```
+
+   El instalador:
+   - Copia el programa a `~/Library/Application Support/KoalyImpresora/`.
+   - Crea un certificado que solo vale para `localhost` y `127.0.0.1`, y le pide a la Mac que confíe en él. Aquí la Mac te pide tu contraseña.
+   - Lo deja arrancando solo al iniciar sesión.
+
+   Al terminar muestra algo como `{"ok": true, "puerto": "/dev/cu.POS58C7"}`.
+3. **En la caja (Safari):** *Impresora → Programa Koaly Impresora (Mac, sirve en Safari)*, ancho del papel, *Revisar conexión* e *Imprimir prueba*.
+
+Detalles:
+- Busca sola la impresora entre los puertos Bluetooth (`/dev/cu.*` con nombres como POS, Printer, MTP o PT-210). Para fijar una, edita `puerto_serie` en `~/Library/Application Support/KoalyImpresora/config.json`, por ejemplo `"/dev/cu.POS58C7"`. Los cambios aplican desde el siguiente ticket.
+- Solo acepta tickets de las páginas en `origenes` del mismo archivo (de fábrica, `https://koalicius.com` y `https://www.koalicius.com`). Si Koaly corre en otro dominio, agrégalo ahí.
+- El certificado dura 800 días. Para renovarlo, o para actualizar el programa, vuelve a correr `instalar.sh`.
+- Registro de lo impreso y de los errores: `~/Library/Application Support/KoalyImpresora/koaly_impresora.log`.
+- Para quitarlo todo (programa, arranque y certificado): `bash impresora-mac/desinstalar.sh`.
+
+---
+
 ## Cambios a la base de datos
 
 - [`sql/esquema.sql`](../sql/esquema.sql) crea la base desde cero, sin datos. Ya incluye las migraciones 001 a 013 y el costo de la 015.
@@ -187,6 +233,10 @@ Deja el sitio encendido en Hostinger pero sin que nadie pueda entrar: cualquier 
 | Un panel avisa "Falta correr sql/0XX_….sql" | Corre esa migración en phpMyAdmin. |
 | Los estilos no cambian después de subir algo | Recarga sin caché (Cmd + Shift + R o Ctrl + F5). |
 | Creé `ACTIVO` y el sitio sigue abriendo normal | Que el archivo se llame exactamente `ACTIVO` y esté en `public_html/mantenimiento/`, y que `public_html/.htaccess` tenga el bloque de mantenimiento. |
+| La caja dice "No se encontró el programa Koaly Impresora" | Corre `bash impresora-mac/instalar.sh`. Si ya estaba, revisa que `curl https://127.0.0.1:17777/estado` responda y lee `koaly_impresora.log`. |
+| Koaly Impresora "no encuentra la impresora" | Que esté encendida y emparejada en *Ajustes del Sistema → Bluetooth*. En la Terminal, `ls /dev/cu.*` debe mostrarla; si tiene otro nombre, ponlo en `puerto_serie` de `config.json`. |
+| El ticket sale con símbolos raros en lugar de acentos | En *Impresora*, marca **sin acentos**: la impresora no tiene la página de códigos PC850. |
+| La regla de *Imprimir prueba* se parte en dos renglones | El ancho del papel elegido no es el de la impresora: cambia entre 58 y 80 mm. |
 | Borré `ACTIVO` y sigue la pantalla de mantenimiento | Recarga sin caché; si sigue, revisa que no haya quedado otro `ACTIVO` (por ejemplo, subido por FTP). |
 
 ---

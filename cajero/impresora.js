@@ -7,7 +7,10 @@
  *   - usb:   cable USB, con WebUSB.
  *   - serie: Bluetooth ya emparejado en la computadora (aparece como puerto serie)
  *            o un adaptador USB-serie, con Web Serial.
- * Las dos solo existen en Chrome y Edge, y solo en https o localhost.
+ *   - local: el programa Koaly Impresora instalado en la Mac (impresora-mac/), que
+ *            recibe los bytes en https://127.0.0.1:17777 y los manda por Bluetooth.
+ *            Es el que sirve en Safari.
+ * usb y serie solo existen en Chrome y Edge, y solo en https o localhost.
  *
  * El ticket llega como una lista de renglones (los arma cajero/index.php) y aquí se
  * convierte en comandos ESC/POS: texto en columnas de ancho fijo (32 en 58 mm,
@@ -23,6 +26,7 @@
     const CONFIG_INICIAL = { modo: 'navegador', ancho: 80, sinAcentos: false, baudios: 9600, dispositivo: null };
     const COLUMNAS = { 58: 32, 80: 48 };     // letra A (12×24 puntos): 384 y 576 puntos de ancho
     const SPP = '00001101-0000-1000-8000-00805f9b34fb';   // puerto serie por Bluetooth clásico
+    const URL_LOCAL = 'https://127.0.0.1:17777';            // impresora-mac/koaly_impresora.py
 
     const ESC = 0x1b, GS = 0x1d, FS = 0x1c, LF = 0x0a;
 
@@ -36,7 +40,8 @@
     const hayNavegador = typeof navigator !== 'undefined';
     const soporta = (modo) => modo === 'navegador'
         || (modo === 'usb' && hayNavegador && 'usb' in navigator)
-        || (modo === 'serie' && hayNavegador && 'serial' in navigator);
+        || (modo === 'serie' && hayNavegador && 'serial' in navigator)
+        || (modo === 'local' && typeof fetch === 'function');
 
     /* ---------- Configuración ---------- */
     function leerConfig() {
@@ -278,6 +283,32 @@
         };
     }
 
+    // El programa local: se pregunta si está corriendo y si ve la impresora
+    async function abrirLocal() {
+        const pedir = async (ruta, opciones = {}) => {
+            let respuesta;
+            try {
+                respuesta = await fetch(URL_LOCAL + ruta, { cache: 'no-store', signal: AbortSignal.timeout(25000), ...opciones });
+            } catch (e) {
+                throw new ErrorImpresora('local_sin_programa', e.message);
+            }
+            const datos = await respuesta.json().catch(() => ({}));
+            if (!respuesta.ok || !datos.ok) throw new ErrorImpresora(datos.error === 'origen' ? 'local_sin_programa' : (datos.error || 'envio'));
+            return datos;
+        };
+
+        const estado = await pedir('/estado', { signal: AbortSignal.timeout(3000) });
+        if (!estado.puerto) throw new ErrorImpresora('local_sin_impresora');
+        return {
+            modo: 'local',
+            nombre: estado.puerto.replace(/^\/dev\/(cu|tty)\./, ''),
+            async enviar(bytes) {
+                await pedir('/imprimir', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes });
+            },
+            async cerrar() { /* nada que cerrar: cada ticket es una petición */ },
+        };
+    }
+
     const hex = (n) => (n ?? 0).toString(16).padStart(4, '0');
 
     function identidad(modo, objeto) {
@@ -295,6 +326,11 @@
         const config = leerConfig();
         if (config.modo === 'navegador') return null;
         if (!soporta(config.modo)) throw new ErrorImpresora('sin_soporte');
+        if (config.modo === 'local') {
+            await desconectar();
+            conexion = await abrirLocal();
+            return conexion.nombre;
+        }
 
         let objeto;
         try {
@@ -324,6 +360,10 @@
         const config = leerConfig();
         if (config.modo === 'navegador' || !soporta(config.modo)) return null;
         if (conexion && conexion.modo === config.modo) return conexion.nombre;
+        if (config.modo === 'local') {
+            conexion = await abrirLocal();
+            return conexion.nombre;
+        }
 
         const permitidos = config.modo === 'usb' ? await navigator.usb.getDevices() : await navigator.serial.getPorts();
         const objeto = permitidos.find(p => mismaIdentidad(config.dispositivo, identidad(config.modo, p)))

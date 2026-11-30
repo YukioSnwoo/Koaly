@@ -89,7 +89,7 @@ Cada venta descuenta el inventario de la sucursal en el momento, queda ligada al
 - Buscador por nombre o clave, compatible con lector de código de barras.
 - Cobro en efectivo con cálculo de cambio, con tarjeta o combinado, con el IVA desglosado.
 - Revisión de existencias antes de cobrar y descuento automático del inventario al confirmar la venta.
-- Tickets imprimibles de venta, arqueo, retiro parcial y corte.
+- Tickets de venta, arqueo, retiro parcial y corte. Se imprimen con la ventana del navegador o **directo a una térmica** de 58 u 80 mm por USB o Bluetooth, sin driver. En Mac con Safari se usa el programa Koaly Impresora.
 - **Pantalla del cliente** en un segundo monitor, sincronizada con la caja sin pasar por el servidor.
 
 ### Turnos y efectivo
@@ -162,13 +162,16 @@ No hay registro abierto: cada cuenta la crea alguien de un rol superior.
 
 La primera vez que entras eliges tu propia contraseña.
 
-Para la caja basta una computadora con un navegador actualizado (Chrome, Safari, Firefox, Brave u Opera). La pantalla del cliente necesita un segundo monitor conectado a la misma computadora, y los tickets salen por la impresora configurada en el navegador.
+Para la caja basta una computadora con un navegador actualizado (Chrome, Safari, Firefox, Brave u Opera). La pantalla del cliente necesita un segundo monitor conectado a la misma computadora, y los tickets salen por la impresora configurada en el navegador o directo a una térmica (botón **Impresora** de la caja).
 
 > [!NOTE]
 > ¿Quieres probar Koaly? Pide una cuenta de demostración a cualquier integrante del [equipo](#-equipo).
 
 > [!TIP]
 > Para correr Koaly en tu computadora o instalarlo en tu propio hosting, sigue la **[guía de instalación](docs/INSTALACION.md)**.
+
+> [!IMPORTANT]
+> **Instalación extra para la impresora térmica en Mac con Safari.** Safari no puede hablar directo con una impresora USB o Bluetooth. En la Mac de la caja empareja la térmica por Bluetooth y corre una vez `bash impresora-mac/instalar.sh`. Luego, en la caja, elige *Impresora → Programa Koaly Impresora*. Los pasos completos están en la [guía de instalación](docs/INSTALACION.md#impresora-de-tickets). En Chrome o Edge no hace falta instalar nada.
 
 ---
 
@@ -423,7 +426,8 @@ Koaly/
 │   ├── css/
 │   ├── js/                Scripts del panel (Chart.js en js/vendor/)
 │   └── lang/
-├── cajero/                Punto de venta, turnos de caja y pantalla del cliente
+├── cajero/                Punto de venta, turnos de caja, pantalla del cliente e impresora térmica
+├── impresora-mac/         Programa Koaly Impresora: tickets directo a la térmica desde Safari en Mac
 ├── perfil/                Menú de perfil común: foto, notificaciones, tema e idioma
 ├── privacidad/            Aviso de privacidad y constancias de aceptación
 ├── estilos/               Estilo común (colores, fuentes, modo oscuro) y barra lateral

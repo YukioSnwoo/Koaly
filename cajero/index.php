@@ -199,6 +199,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
                     <option value="navegador" data-i18n="impresora.modo_navegador"><?= e(t('impresora.modo_navegador')) ?></option>
                     <option value="usb" data-i18n="impresora.modo_usb"><?= e(t('impresora.modo_usb')) ?></option>
                     <option value="serie" data-i18n="impresora.modo_serie"><?= e(t('impresora.modo_serie')) ?></option>
+                    <option value="local" data-i18n="impresora.modo_local"><?= e(t('impresora.modo_local')) ?></option>
                 </select>
                 <small class="impresora-ayuda" id="impresoraAyuda"></small>
             </div>
@@ -3245,10 +3246,11 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             const btnConectar = document.getElementById('btnImpresoraConectar');
             btnConectar.hidden = !directa;
             btnConectar.disabled = !soportada;
-            btnConectar.textContent = tr(conectada ? 'impresora.cambiar' : 'impresora.conectar');
+            // El programa local no se elige de una lista: solo se revisa que esté corriendo
+            btnConectar.textContent = tr(config.modo === 'local' ? 'impresora.revisar' : conectada ? 'impresora.cambiar' : 'impresora.conectar');
         }
 
-        // El clic abre el selector del navegador (USB o puerto serie)
+        // El clic abre el selector del navegador (USB o puerto serie); con el programa local, lo busca
         async function conectarImpresora() {
             try {
                 const nombre = await Impresora.elegir();
