@@ -1123,6 +1123,16 @@ body.caja-bloqueada .pos-layout { filter: grayscale(1); opacity: 0.4; }
 .cierre-dejar { margin-top: 1rem; }
 .cierre-fondo { display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--texto-3); }
 
+/* Impresora de tickets */
+.impresora-ayuda { display: block; margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; color: var(--texto-3); }
+.impresora-check {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 0.75rem; font-size: 0.85rem; color: var(--texto-2); cursor: pointer;
+}
+.impresora-check[hidden],
+#grupoImpresoraBaudios[hidden],
+#impresoraEstadoFila[hidden] { display: none; }
+
 /* Resultado del corte */
 .corte-sello {
     display: inline-block;

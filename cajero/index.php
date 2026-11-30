@@ -52,6 +52,11 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         <div class="user-info">
             <!-- Turno: arqueo (lo que debería haber), retiro parcial a la tómbola y corte -->
             <div class="caja-acciones">
+                <!-- Siempre disponible: la impresora se elige aunque la caja esté cerrada -->
+                <button type="button" class="corte-boton" id="btnImpresora" onclick="abrirImpresora()">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+                    <span class="corte-boton-texto" data-i18n="impresora.boton"><?= e(t('impresora.boton')) ?></span>
+                </button>
                 <button type="button" class="corte-boton" id="btnPantallaCliente" onclick="abrirPantallaCliente()" disabled>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
                     <span class="corte-boton-texto" data-i18n="cliente.boton"><?= e(t('cliente.boton')) ?></span>
@@ -183,6 +188,54 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
          y todos antes de la confirmación y los avisos para que esos queden encima. -->
 
     <!-- Modal: arqueo — lo vendido, los retiros y el efectivo que debería haber ahora -->
+    <!-- Modal: impresora de tickets de esta computadora (cajero/impresora.js) -->
+    <div class="modal-overlay" id="modalImpresora" role="dialog" aria-modal="true" aria-labelledby="tituloImpresora">
+        <div class="modal-box">
+            <h2 id="tituloImpresora" data-i18n="impresora.titulo"><?= e(t('impresora.titulo')) ?></h2>
+            <p class="atajo-hint" data-i18n="impresora.local"><?= e(t('impresora.local')) ?></p>
+            <div class="form-group">
+                <label for="selImpresoraModo" data-i18n="impresora.modo"><?= e(t('impresora.modo')) ?></label>
+                <select id="selImpresoraModo" onchange="cambiarConfigImpresora()" aria-describedby="impresoraAyuda">
+                    <option value="navegador" data-i18n="impresora.modo_navegador"><?= e(t('impresora.modo_navegador')) ?></option>
+                    <option value="usb" data-i18n="impresora.modo_usb"><?= e(t('impresora.modo_usb')) ?></option>
+                    <option value="serie" data-i18n="impresora.modo_serie"><?= e(t('impresora.modo_serie')) ?></option>
+                </select>
+                <small class="impresora-ayuda" id="impresoraAyuda"></small>
+            </div>
+            <div class="form-group">
+                <label for="selImpresoraAncho" data-i18n="impresora.ancho"><?= e(t('impresora.ancho')) ?></label>
+                <select id="selImpresoraAncho" onchange="cambiarConfigImpresora()">
+                    <option value="58">58 mm</option>
+                    <option value="80">80 mm</option>
+                </select>
+            </div>
+            <div class="form-group" id="grupoImpresoraBaudios" hidden>
+                <label for="selImpresoraBaudios" data-i18n="impresora.baudios"><?= e(t('impresora.baudios')) ?></label>
+                <select id="selImpresoraBaudios" onchange="cambiarConfigImpresora()">
+                    <option value="9600">9600</option>
+                    <option value="19200">19200</option>
+                    <option value="38400">38400</option>
+                    <option value="115200">115200</option>
+                </select>
+            </div>
+            <label class="impresora-check">
+                <input type="checkbox" id="chkImpresoraSinAcentos" onchange="cambiarConfigImpresora()">
+                <span data-i18n="impresora.sin_acentos"><?= e(t('impresora.sin_acentos')) ?></span>
+            </label>
+            <div class="corte-resumen" id="impresoraEstadoFila">
+                <div class="corte-fila">
+                    <span data-i18n="impresora.estado"><?= e(t('impresora.estado')) ?></span>
+                    <strong id="impresoraEstado"></strong>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="cerrarModal('modalImpresora')" data-i18n="comun.cerrar"><?= e(t('comun.cerrar')) ?></button>
+                <button type="button" class="btn btn-ghost" id="btnImpresoraConectar" onclick="conectarImpresora()"><?= e(t('impresora.conectar')) ?></button>
+                <button type="button" class="btn btn-primary" id="btnImpresoraPrueba" onclick="imprimirPrueba()">🧾 <span data-i18n="impresora.prueba"><?= e(t('impresora.prueba')) ?></span></button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="modalArqueo" role="dialog" aria-modal="true" aria-labelledby="tituloArqueo">
         <div class="modal-box">
             <h2 id="tituloArqueo" data-i18n="arqueo.titulo"><?= e(t('arqueo.titulo')) ?></h2>
@@ -496,6 +549,8 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
     }
     </script>
     <script src="../perfil/perfil.js?v=<?= filemtime(__DIR__ . '/../perfil/perfil.js') ?>"></script>
+    <!-- Impresora térmica directa por USB o Bluetooth (ESC/POS) -->
+    <script src="impresora.js?v=<?= filemtime(__DIR__ . '/impresora.js') ?>"></script>
     <script>
         // El acceso lo revisa el servidor al inicio de esta página.
         function logout() {
@@ -591,6 +646,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             pintarAyudaLista();
             pintarEstadoCaja();
             if (document.getElementById('modalArqueo').classList.contains('open')) pintarArqueo();
+            if (document.getElementById('modalImpresora').classList.contains('open')) pintarImpresora();
             window.perfilAplicarIdioma?.(codigo);   // menú de perfil (perfil/perfil.js)
 
             // Lo que dibuja el JS: catálogo (conserva la categoría elegida), lista de venta y panel derecho
@@ -2395,7 +2451,8 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             document.body.classList.toggle('caja-bloqueada', !abierta);
             document.querySelector('main.pos-layout').inert = !abierta;
             document.getElementById('cajaCerrada').hidden = abierta;
-            document.querySelectorAll('.corte-boton').forEach(boton => { boton.disabled = !abierta; });
+            // La impresora se configura aunque la caja esté cerrada
+            document.querySelectorAll('.corte-boton:not(#btnImpresora)').forEach(boton => { boton.disabled = !abierta; });
             pintarExcedente();
             avisarPantallaCliente();
 
@@ -2583,7 +2640,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         }
 
         function imprimirArqueo() {
-            if (arqueoActual) imprimirHtml(htmlTicketArqueo(), 'btnImprimirArqueo');
+            if (arqueoActual) imprimirComprobante(ticketArqueo(), 'btnImprimirArqueo');
         }
 
         // Contar la caja contra el arqueo: dice si va tabla, sobra o falta (no se guarda)
@@ -2660,7 +2717,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         }
 
         function imprimirRetiro(idEnfoque = 'btnAceptarRetiro') {
-            if (ultimoRetiro) imprimirHtml(htmlTicketRetiro(ultimoRetiro), idEnfoque);
+            if (ultimoRetiro) imprimirComprobante(ticketRetiro(ultimoRetiro), idEnfoque);
         }
 
         /* --- Cerrar caja --- */
@@ -2825,7 +2882,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         }
 
         function imprimirCorte() {
-            if (ultimoCorte) imprimirHtml(htmlTicketCorte(ultimoCorte), 'btnAceptarCorte');
+            if (ultimoCorte) imprimirComprobante(ticketCorte(ultimoCorte), 'btnAceptarCorte');
         }
 
         function aceptarCorte() {
@@ -2856,8 +2913,9 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         }
 
         /* ---------- Ticket ---------- */
-        // Se imprime desde un iframe oculto con su propia hoja de estilos (80 mm),
-        // así la impresión no depende del diseño de la caja.
+        // Cada ticket es una lista de renglones (centro, fila, producto, línea, firma).
+        // De la misma lista salen el HTML para la ventana de impresión y la pantalla
+        // del cliente, y los comandos ESC/POS para la térmica directa (impresora.js).
         let ultimoTicket = null;
 
         const escaparHtml = (texto) => String(texto ?? '').replace(/[&<>"']/g, c => ({
@@ -2867,26 +2925,38 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         // El método viaja al servidor en español ('Efectivo'/'Tarjeta'); en pantalla se traduce
         const nombreMetodo = (metodo) => tr('pago.' + String(metodo).toLowerCase());
 
-        // Hoja de 80 mm para la impresora térmica (venta y corte)
-        const ESTILO_TICKET = `
-    @page { size: 80mm auto; margin: 0; }
+        // Renglones. El estilo es la clase del HTML; impresora.js usa los mismos nombres.
+        const R = {
+            marca: () => ({ tipo: 'marca', texto: 'KOALY' }),
+            centro: (texto, estilo = '') => ({ tipo: 'centro', texto: String(texto ?? ''), estilo }),
+            fila: (izq, der, estilo = '') => ({ tipo: 'fila', izq: String(izq ?? ''), der: String(der ?? ''), estilo }),
+            producto: (nombre, izq, der) => ({ tipo: 'producto', nombre: String(nombre ?? ''), izq, der }),
+            linea: () => ({ tipo: 'linea' }),
+            firma: (texto) => ({ tipo: 'firma', texto }),
+        };
+
+        // Hoja para la impresora térmica según el ancho del papel (58 u 80 mm)
+        function estiloTicket(ancho) {
+            const angosto = Number(ancho) === 58;
+            return `
+    @page { size: ${angosto ? 58 : 80}mm auto; margin: 0; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-        width: 80mm; padding: 5mm 4mm 8mm;
+        width: ${angosto ? 58 : 80}mm; padding: ${angosto ? '4mm 2mm 8mm' : '5mm 4mm 8mm'};
         font-family: 'Courier New', Courier, monospace;
-        font-size: 12px; line-height: 1.35; color: #000;
+        font-size: ${angosto ? 11 : 12}px; line-height: 1.35; color: #000;
     }
     .centro { text-align: center; }
-    .marca { font-size: 20px; font-weight: 700; letter-spacing: 0.2em; }
+    .marca { font-size: ${angosto ? 18 : 20}px; font-weight: 700; letter-spacing: 0.2em; }
     .sucursal { font-weight: 700; margin-top: 2px; }
-    .chico { font-size: 11px; }
+    .chico { font-size: ${angosto ? 10 : 11}px; }
     hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
     .fila { display: flex; justify-content: space-between; gap: 8px; }
     .fila span:last-child { text-align: right; white-space: nowrap; }
     .producto { margin-bottom: 4px; }
     .producto-nombre { font-weight: 700; word-break: break-word; }
     .producto .fila { padding-left: 8px; }
-    .total { font-size: 16px; font-weight: 700; margin: 2px 0; }
+    .total { font-size: ${angosto ? 14 : 16}px; font-weight: 700; margin: 2px 0; }
     .destacado { font-weight: 700; }
     .gracias { margin-top: 8px; font-weight: 700; }
     .titulo-ticket { font-weight: 700; letter-spacing: 0.1em; margin-top: 4px; }
@@ -2895,185 +2965,225 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
     .opciones { margin-top: 8px; }
     .aviso-privacidad { margin-top: 8px; font-size: 10px; word-break: break-all; }
 `;
+        }
+
+        // Ticket (título y renglones) a una página HTML
+        function htmlDeTicket({ titulo, renglones }, ancho = Impresora.leerConfig().ancho) {
+            const html = (texto) => escaparHtml(texto).replace(/\n/g, '<br>');
+            const fila = (izq, der, estilo = '') =>
+                `<div class="fila ${estilo}"><span>${html(izq)}</span><span>${html(der)}</span></div>`;
+            const cuerpo = renglones.map(r => {
+                switch (r.tipo) {
+                    case 'marca': return `<div class="centro marca">${html(r.texto)}</div>`;
+                    case 'centro': return `<div class="centro ${r.estilo}">${html(r.texto)}</div>`;
+                    case 'fila': return fila(r.izq, r.der, r.estilo);
+                    case 'producto': return `<div class="producto"><div class="producto-nombre">${html(r.nombre)}</div>${fila(r.izq, r.der)}</div>`;
+                    case 'linea': return '<hr>';
+                    case 'firma': return `<div class="firma">${html(r.texto)}</div>`;
+                    default: return '';
+                }
+            }).join('\n    ');
+
+            return `<!DOCTYPE html>
+<html lang="${window.IDIOMA}"><head><meta charset="UTF-8"><title>${escaparHtml(titulo)}</title>
+<style>${estiloTicket(ancho)}</style></head>
+<body>
+    ${cuerpo}
+</body></html>`;
+        }
 
         // Aviso de privacidad para clientes (privacidad/aviso_cliente.php), al pie del ticket de venta.
-        // Sin "https://" para que quepa en el papel de 80 mm.
+        // Sin "https://" para que quepa en el papel.
         const URL_AVISO_CLIENTE = (() => {
             const url = new URL('../privacidad/?aviso=cliente', location.href);
             return url.host + url.pathname + url.search;
         })();
 
-        // Renglón de los tickets de caja (corte, arqueo y retiro), con el texto escapado
-        const filaTicket = (izq, der, clase = '') =>
-            `<div class="fila ${clase}"><span>${escaparHtml(izq)}</span><span>${escaparHtml(der)}</span></div>`;
-
-        function htmlTicket(t) {
-            const fila = (izq, der, clase = '') =>
-                `<div class="fila ${clase}"><span>${izq}</span><span>${der}</span></div>`;
+        function ticketVenta(t) {
             const articulos = t.lineas.reduce((n, l) => n + Number(l.cantidad), 0);
-
-            const lineas = t.lineas.map(l => `
-                <div class="producto">
-                    <div class="producto-nombre">${escaparHtml(l.nombre)}</div>
-                    ${fila(`${l.cantidad} x ${formatoDinero(Number(l.precio))}`, formatoDinero(Number(l.importe)))}
-                </div>`).join('');
-
+            const renglones = [R.marca()];
+            if (t.sucursal) renglones.push(R.centro(tr('ticket.sucursal', { s: t.sucursal }), 'sucursal'));
+            if (t.direccion) renglones.push(R.centro(t.direccion, 'chico'));
+            if (t.telefono) renglones.push(R.centro(tr('ticket.tel', { t: t.telefono }), 'chico'));
+            renglones.push(
+                R.linea(),
+                R.fila(tr('ticket.folio'), `#${t.folio}`, 'destacado'),
+                R.fila(tr('ticket.fecha'), t.fecha),
+                R.fila(tr('ticket.hora'), t.hora),
+            );
+            if (t.caja) renglones.push(R.fila(tr('ticket.caja'), t.caja));
+            if (t.cajero) renglones.push(R.fila(tr('ticket.atendio'), t.cajero));
+            renglones.push(R.linea());
+            t.lineas.forEach(l => renglones.push(
+                R.producto(l.nombre, `${l.cantidad} x ${formatoDinero(Number(l.precio))}`, formatoDinero(Number(l.importe)))
+            ));
+            renglones.push(
+                R.linea(),
+                R.fila(tr('ticket.articulos'), articulos),
+                R.fila(tr('ticket.subtotal'), formatoDinero(t.subtotal)),
+                R.fila(tr('ticket.iva'), formatoDinero(t.iva)),
+                R.fila(tr('ticket.total'), formatoDinero(t.total), 'total'),
+                R.linea(),
+                R.fila(tr('ticket.forma_pago'), nombreMetodo(t.metodo)),
+            );
             // Pago combinado: lo de la tarjeta y luego el efectivo con su cambio
-            const pago = (t.tarjeta != null ? fila(tr('ticket.pago_tarjeta'), formatoDinero(t.tarjeta)) : '') +
-                (t.recibido != null
-                    ? fila(tr('ticket.efectivo_recibido'), formatoDinero(t.recibido)) +
-                      fila(tr('ticket.cambio'), formatoDinero(t.cambio), 'destacado')
-                    : '');
-
-            return `<!DOCTYPE html>
-<html lang="${window.IDIOMA}"><head><meta charset="UTF-8"><title>Ticket #${escaparHtml(t.folio)}</title>
-<style>${ESTILO_TICKET}</style></head>
-<body>
-    <div class="centro">
-        <div class="marca">KOALY</div>
-        ${t.sucursal ? `<div class="sucursal">${escaparHtml(tr('ticket.sucursal', { s: t.sucursal }))}</div>` : ''}
-        ${t.direccion ? `<div class="chico">${escaparHtml(t.direccion)}</div>` : ''}
-        ${t.telefono ? `<div class="chico">${escaparHtml(tr('ticket.tel', { t: t.telefono }))}</div>` : ''}
-    </div>
-    <hr>
-    ${fila(tr('ticket.folio'), `#${escaparHtml(t.folio)}`, 'destacado')}
-    ${fila(tr('ticket.fecha'), escaparHtml(t.fecha))}
-    ${fila(tr('ticket.hora'), escaparHtml(t.hora))}
-    ${t.caja ? fila(tr('ticket.caja'), escaparHtml(t.caja)) : ''}
-    ${t.cajero ? fila(tr('ticket.atendio'), escaparHtml(t.cajero)) : ''}
-    <hr>
-    ${lineas}
-    <hr>
-    ${fila(tr('ticket.articulos'), articulos)}
-    ${fila(tr('ticket.subtotal'), formatoDinero(t.subtotal))}
-    ${fila(tr('ticket.iva'), formatoDinero(t.iva))}
-    ${fila(tr('ticket.total'), formatoDinero(t.total), 'total')}
-    <hr>
-    ${fila(tr('ticket.forma_pago'), escaparHtml(nombreMetodo(t.metodo)))}
-    ${pago}
-    <hr>
-    <div class="centro chico">${escaparHtml(tr('ticket.iva_incluido'))}</div>
-    <div class="centro gracias">${escaparHtml(tr('ticket.gracias'))}</div>
-    <div class="centro aviso-privacidad">${escaparHtml(tr('ticket.aviso'))}<br>${escaparHtml(URL_AVISO_CLIENTE)}</div>
-</body></html>`;
+            if (t.tarjeta != null) renglones.push(R.fila(tr('ticket.pago_tarjeta'), formatoDinero(t.tarjeta)));
+            if (t.recibido != null) renglones.push(
+                R.fila(tr('ticket.efectivo_recibido'), formatoDinero(t.recibido)),
+                R.fila(tr('ticket.cambio'), formatoDinero(t.cambio), 'destacado'),
+            );
+            renglones.push(
+                R.linea(),
+                R.centro(tr('ticket.iva_incluido'), 'chico'),
+                R.centro(tr('ticket.gracias'), 'gracias'),
+                R.centro(`${tr('ticket.aviso')}\n${URL_AVISO_CLIENTE}`, 'aviso-privacidad'),
+            );
+            return { titulo: `Ticket #${t.folio}`, renglones };
         }
 
         function imprimirTicket(ticket) {
-            if (ticket) imprimirHtml(htmlTicket(ticket), 'btnFinalizarVenta');
+            if (ticket) imprimirComprobante(ticketVenta(ticket), 'btnFinalizarVenta');
         }
 
         // Ticket del corte: lo contado, lo esperado, el resultado, lo que se deja y lo que se entrega
-        function htmlTicketCorte(c) {
-            const fila = filaTicket;
+        function ticketCorte(c) {
             const conRetiros = c.retiros_parciales > 0;
             const resultado = c.resultado === 'Cuadrada'
                 ? tr('resultado.cuadrada')
                 : tr(c.resultado === 'Faltante' ? 'resultado.faltante' : 'resultado.sobrante', { monto: formatoDinero(Math.abs(c.diferencia)) });
 
-            return `<!DOCTYPE html>
-<html lang="${window.IDIOMA}"><head><meta charset="UTF-8"><title>${escaparHtml(tr('ticket_corte.titulo'))} #${escaparHtml(c.folio)}</title>
-<style>${ESTILO_TICKET}</style></head>
-<body>
-    <div class="centro">
-        <div class="marca">KOALY</div>
-        <div class="titulo-ticket">${escaparHtml(tr('ticket_corte.titulo'))}</div>
-    </div>
-    <hr>
-    ${fila(tr('ticket.folio'), '#' + c.folio, 'destacado')}
-    ${fila(tr('ticket.caja'), c.caja)}
-    ${fila(tr('caja.cajero'), c.cajero)}
-    ${fila(tr('ticket_corte.apertura'), fechaHoraCorta(c.fecha_apertura))}
-    ${fila(tr('ticket_corte.cierre'), fechaHoraCorta(c.fecha_cierre))}
-    ${fila(tr('resultado.ventas'), c.num_ventas)}
-    <hr>
-    ${fila(tr('cierre.contado'), formatoDinero(c.efectivo_contado), 'destacado')}
-    ${fila(tr('cierre.vouchers'), formatoDinero(c.vouchers), 'destacado')}
-    <hr>
-    ${fila(tr('ticket_corte.fondo_inicial'), formatoDinero(c.efectivo_apertura))}
-    ${fila(tr('ticket_corte.ventas_efectivo'), formatoDinero(c.teorico_efectivo))}
-    ${conRetiros ? fila(tr('ticket_corte.retiros'), '−' + formatoDinero(c.retiros_parciales)) : ''}
-    ${fila(tr('resultado.efectivo_esperado'), formatoDinero(c.efectivo_esperado))}
-    ${fila(tr('ticket_corte.ventas_tarjeta'), formatoDinero(c.teorico_tarjeta))}
-    <hr>
-    <div class="centro total">${escaparHtml(resultado)}</div>
-    <hr>
-    ${fila(tr('cierre.dejas'), formatoDinero(c.dejado))}
-    ${conRetiros
-        ? fila(tr('cierre.entregas'), formatoDinero(c.retirado)) +
-          fila(tr('cierre.tombola'), formatoDinero(c.retiros_parciales)) +
-          fila(tr('cierre.total_gerente'), formatoDinero(c.total_entregado), 'destacado')
-        : fila(tr('cierre.entregas'), formatoDinero(c.retirado), 'total')}
-    <div class="firma">${escaparHtml(tr('ticket_corte.firma_cajero'))}</div>
-    <div class="firma">${escaparHtml(tr('ticket_corte.firma_gerente'))}</div>
-</body></html>`;
+            const renglones = [
+                R.marca(),
+                R.centro(tr('ticket_corte.titulo'), 'titulo-ticket'),
+                R.linea(),
+                R.fila(tr('ticket.folio'), '#' + c.folio, 'destacado'),
+                R.fila(tr('ticket.caja'), c.caja),
+                R.fila(tr('caja.cajero'), c.cajero),
+                R.fila(tr('ticket_corte.apertura'), fechaHoraCorta(c.fecha_apertura)),
+                R.fila(tr('ticket_corte.cierre'), fechaHoraCorta(c.fecha_cierre)),
+                R.fila(tr('resultado.ventas'), c.num_ventas),
+                R.linea(),
+                R.fila(tr('cierre.contado'), formatoDinero(c.efectivo_contado), 'destacado'),
+                R.fila(tr('cierre.vouchers'), formatoDinero(c.vouchers), 'destacado'),
+                R.linea(),
+                R.fila(tr('ticket_corte.fondo_inicial'), formatoDinero(c.efectivo_apertura)),
+                R.fila(tr('ticket_corte.ventas_efectivo'), formatoDinero(c.teorico_efectivo)),
+                ...(conRetiros ? [R.fila(tr('ticket_corte.retiros'), '−' + formatoDinero(c.retiros_parciales))] : []),
+                R.fila(tr('resultado.efectivo_esperado'), formatoDinero(c.efectivo_esperado)),
+                R.fila(tr('ticket_corte.ventas_tarjeta'), formatoDinero(c.teorico_tarjeta)),
+                R.linea(),
+                R.centro(resultado, 'total'),
+                R.linea(),
+                R.fila(tr('cierre.dejas'), formatoDinero(c.dejado)),
+                ...(conRetiros
+                    ? [
+                        R.fila(tr('cierre.entregas'), formatoDinero(c.retirado)),
+                        R.fila(tr('cierre.tombola'), formatoDinero(c.retiros_parciales)),
+                        R.fila(tr('cierre.total_gerente'), formatoDinero(c.total_entregado), 'destacado'),
+                    ]
+                    : [R.fila(tr('cierre.entregas'), formatoDinero(c.retirado), 'total')]),
+                R.firma(tr('ticket_corte.firma_cajero')),
+                R.firma(tr('ticket_corte.firma_gerente')),
+            ];
+            return { titulo: `${tr('ticket_corte.titulo')} #${c.folio}`, renglones };
         }
 
         // Arqueo impreso: fondo, ventas, retiros y lo esperado, con renglones para anotar
         // a mano lo contado y si la caja va tabla, sobra o falta
-        function htmlTicketArqueo() {
+        function ticketArqueo() {
             const a = arqueoActual;
-            const fila = filaTicket;
-            const retiros = retirosTurno
-                .map(r => fila(`#${r.folio} · ${String(r.fecha).slice(11, 16)}`, formatoDinero(r.monto), 'sub'))
-                .join('');
-
-            return `<!DOCTYPE html>
-<html lang="${window.IDIOMA}"><head><meta charset="UTF-8"><title>${escaparHtml(tr('ticket_arqueo.titulo'))}</title>
-<style>${ESTILO_TICKET}</style></head>
-<body>
-    <div class="centro">
-        <div class="marca">KOALY</div>
-        <div class="titulo-ticket">${escaparHtml(tr('ticket_arqueo.titulo'))}</div>
-    </div>
-    <hr>
-    ${fila(tr('ticket.caja'), cajaActual.etiqueta)}
-    ${fila(tr('caja.cajero'), nombreCajero)}
-    ${fila(tr('ticket_arqueo.desde'), fechaHoraCorta(turnoActual.fecha_apertura))}
-    ${fila(tr('ticket_arqueo.impreso'), fechaHoraCorta(momentoArqueo))}
-    <hr>
-    ${fila(tr('arqueo.fondo'), formatoDinero(a.apertura))}
-    ${fila(trn('arqueo.ventas', a.num_ventas), '')}
-    ${fila(tr('arqueo.ventas_efectivo'), '+' + formatoDinero(a.ventas_efectivo), 'sub')}
-    ${fila(tr('arqueo.ventas_tarjeta'), formatoDinero(a.ventas_tarjeta), 'sub')}
-    ${fila(tr('ticket_arqueo.total_ventas'), formatoDinero(a.ventas_efectivo + a.ventas_tarjeta), 'sub')}
-    ${fila(trn('arqueo.retiros', a.num_retiros), '−' + formatoDinero(a.retiros))}
-    ${retiros}
-    <hr>
-    <div class="centro destacado">${escaparHtml(tr('arqueo.esperado').toUpperCase())}</div>
-    <div class="centro total">${formatoDinero(a.esperado)}</div>
-    ${fila(tr('arqueo.vouchers'), formatoDinero(a.ventas_tarjeta))}
-    <hr>
-    ${fila(tr('ticket_arqueo.contado'), '__________')}
-    ${fila(tr('ticket_arqueo.diferencia'), '__________')}
-    <div class="centro opciones">${escaparHtml(tr('ticket_arqueo.opciones'))}</div>
-    <div class="firma">${escaparHtml(tr('ticket_corte.firma_cajero'))}</div>
-</body></html>`;
+            const renglones = [
+                R.marca(),
+                R.centro(tr('ticket_arqueo.titulo'), 'titulo-ticket'),
+                R.linea(),
+                R.fila(tr('ticket.caja'), cajaActual.etiqueta),
+                R.fila(tr('caja.cajero'), nombreCajero),
+                R.fila(tr('ticket_arqueo.desde'), fechaHoraCorta(turnoActual.fecha_apertura)),
+                R.fila(tr('ticket_arqueo.impreso'), fechaHoraCorta(momentoArqueo)),
+                R.linea(),
+                R.fila(tr('arqueo.fondo'), formatoDinero(a.apertura)),
+                R.fila(trn('arqueo.ventas', a.num_ventas), ''),
+                R.fila(tr('arqueo.ventas_efectivo'), '+' + formatoDinero(a.ventas_efectivo), 'sub'),
+                R.fila(tr('arqueo.ventas_tarjeta'), formatoDinero(a.ventas_tarjeta), 'sub'),
+                R.fila(tr('ticket_arqueo.total_ventas'), formatoDinero(a.ventas_efectivo + a.ventas_tarjeta), 'sub'),
+                R.fila(trn('arqueo.retiros', a.num_retiros), '−' + formatoDinero(a.retiros)),
+                ...retirosTurno.map(r => R.fila(`#${r.folio} · ${String(r.fecha).slice(11, 16)}`, formatoDinero(r.monto), 'sub')),
+                R.linea(),
+                R.centro(tr('arqueo.esperado').toUpperCase(), 'destacado'),
+                R.centro(formatoDinero(a.esperado), 'total'),
+                R.fila(tr('arqueo.vouchers'), formatoDinero(a.ventas_tarjeta)),
+                R.linea(),
+                R.fila(tr('ticket_arqueo.contado'), '__________'),
+                R.fila(tr('ticket_arqueo.diferencia'), '__________'),
+                R.centro(tr('ticket_arqueo.opciones'), 'opciones'),
+                R.firma(tr('ticket_corte.firma_cajero')),
+            ];
+            return { titulo: tr('ticket_arqueo.titulo'), renglones };
         }
 
         // Comprobante del retiro parcial: va dentro del sobre de la tómbola
-        function htmlTicketRetiro(r) {
-            const fila = filaTicket;
-            return `<!DOCTYPE html>
-<html lang="${window.IDIOMA}"><head><meta charset="UTF-8"><title>${escaparHtml(tr('ticket_retiro.titulo'))} #${escaparHtml(r.folio)}</title>
-<style>${ESTILO_TICKET}</style></head>
-<body>
-    <div class="centro">
-        <div class="marca">KOALY</div>
-        <div class="titulo-ticket">${escaparHtml(tr('ticket_retiro.titulo'))}</div>
-    </div>
-    <hr>
-    ${fila(tr('ticket.folio'), '#' + r.folio, 'destacado')}
-    ${fila(tr('ticket.caja'), r.caja)}
-    ${fila(tr('caja.cajero'), r.cajero)}
-    ${fila(tr('ticket_retiro.turno'), '#' + r.turno)}
-    ${fila(tr('ticket.fecha'), fechaHoraCorta(r.fecha))}
-    <hr>
-    ${fila(tr('ticket_retiro.total'), formatoDinero(r.monto), 'total')}
-    ${fila(tr('ticket_retiro.quedan'), formatoDinero(r.en_caja))}
-    <div class="firma">${escaparHtml(tr('ticket_corte.firma_cajero'))}</div>
-    <div class="firma">${escaparHtml(tr('ticket_retiro.firma_recibe'))}</div>
-</body></html>`;
+        function ticketRetiro(r) {
+            const renglones = [
+                R.marca(),
+                R.centro(tr('ticket_retiro.titulo'), 'titulo-ticket'),
+                R.linea(),
+                R.fila(tr('ticket.folio'), '#' + r.folio, 'destacado'),
+                R.fila(tr('ticket.caja'), r.caja),
+                R.fila(tr('caja.cajero'), r.cajero),
+                R.fila(tr('ticket_retiro.turno'), '#' + r.turno),
+                R.fila(tr('ticket.fecha'), fechaHoraCorta(r.fecha)),
+                R.linea(),
+                R.fila(tr('ticket_retiro.total'), formatoDinero(r.monto), 'total'),
+                R.fila(tr('ticket_retiro.quedan'), formatoDinero(r.en_caja)),
+                R.firma(tr('ticket_corte.firma_cajero')),
+                R.firma(tr('ticket_retiro.firma_recibe')),
+            ];
+            return { titulo: `${tr('ticket_retiro.titulo')} #${r.folio}`, renglones };
         }
+
+        // Página de prueba: el ancho real (regla de columnas), los acentos y un total
+        function ticketPrueba() {
+            const config = Impresora.leerConfig();
+            const columnas = Impresora.COLUMNAS[config.ancho];
+            const regla = Array.from({ length: columnas }, (_, i) => (i + 1) % 10).join('');
+            return {
+                titulo: tr('impresora.prueba_titulo'),
+                renglones: [
+                    R.marca(),
+                    R.centro(tr('impresora.prueba_titulo'), 'titulo-ticket'),
+                    R.linea(),
+                    R.fila(tr('impresora.ancho'), `${config.ancho} mm`),
+                    R.fila(tr('impresora.prueba_columnas'), columnas),
+                    R.centro(tr('impresora.modo_' + config.modo), 'chico'),
+                    R.centro(regla),
+                    R.linea(),
+                    R.fila(tr('impresora.prueba_acentos'), 'áéíóú ñ ¿? ¡!'),
+                    R.fila('', 'ÁÉÍÓÚ Ñ ü'),
+                    R.producto(tr('impresora.prueba_producto'), `2 x ${formatoDinero(12.5)}`, formatoDinero(25)),
+                    R.fila(tr('ticket.total'), formatoDinero(1249.9), 'total'),
+                    R.linea(),
+                    R.centro(tr('impresora.prueba_listo'), 'gracias'),
+                ],
+            };
+        }
+
+        // Imprime directo a la térmica si así está configurada esta computadora; si no
+        // (o si falla), con la ventana de impresión del navegador
+        async function imprimirComprobante(ticket, idEnfoque) {
+            const config = Impresora.leerConfig();
+            if (config.modo !== 'navegador') {
+                try {
+                    await Impresora.imprimir(ticket.renglones);
+                    document.getElementById(idEnfoque)?.focus();
+                    return;
+                } catch (e) {
+                    mostrarToast(tr('impresora.fallo', { motivo: motivoImpresora(e) }), 'aviso');
+                }
+            }
+            imprimirHtml(htmlDeTicket(ticket, config.ancho), idEnfoque);
+        }
+
+        const motivoImpresora = (e) => tr('impresora.error_' + (e?.codigo || 'envio'));
 
         // Imprime un HTML desde un iframe oculto y regresa el foco al botón indicado
         function imprimirHtml(html, idEnfoque) {
@@ -3094,6 +3204,83 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             marco.srcdoc = html;
         }
 
+        /* ---------- Configuración de la impresora (se guarda en esta computadora) ---------- */
+        function abrirImpresora() {
+            const config = Impresora.leerConfig();
+            document.getElementById('selImpresoraModo').value = config.modo;
+            document.getElementById('selImpresoraAncho').value = String(config.ancho);
+            document.getElementById('selImpresoraBaudios').value = String(config.baudios);
+            document.getElementById('chkImpresoraSinAcentos').checked = !!config.sinAcentos;
+            pintarImpresora();
+            abrirModal('modalImpresora');
+            document.getElementById('selImpresoraModo').focus();
+            // Si ya se había elegido una, se intenta abrir sin pedir nada
+            Impresora.reconectar().catch(() => null).then(pintarImpresora);
+        }
+
+        function cambiarConfigImpresora() {
+            Impresora.guardarConfig({
+                modo: document.getElementById('selImpresoraModo').value,
+                ancho: Number(document.getElementById('selImpresoraAncho').value),
+                baudios: Number(document.getElementById('selImpresoraBaudios').value),
+                sinAcentos: document.getElementById('chkImpresoraSinAcentos').checked,
+            });
+            pintarImpresora();
+            Impresora.reconectar().catch(() => null).then(pintarImpresora);
+        }
+
+        function pintarImpresora() {
+            const config = Impresora.leerConfig();
+            const directa = config.modo !== 'navegador';
+            const soportada = Impresora.soporta(config.modo);
+            const conectada = Impresora.conectada();
+
+            document.getElementById('impresoraAyuda').textContent = tr(soportada ? 'impresora.ayuda_' + config.modo : 'impresora.error_sin_soporte');
+            document.getElementById('grupoImpresoraBaudios').hidden = config.modo !== 'serie';
+            document.getElementById('chkImpresoraSinAcentos').closest('label').hidden = !directa;
+            document.getElementById('impresoraEstadoFila').hidden = !directa;
+            document.getElementById('impresoraEstado').textContent = conectada
+                ? tr('impresora.conectada', { nombre: conectada })
+                : tr('impresora.sin_conectar');
+            const btnConectar = document.getElementById('btnImpresoraConectar');
+            btnConectar.hidden = !directa;
+            btnConectar.disabled = !soportada;
+            btnConectar.textContent = tr(conectada ? 'impresora.cambiar' : 'impresora.conectar');
+        }
+
+        // El clic abre el selector del navegador (USB o puerto serie)
+        async function conectarImpresora() {
+            try {
+                const nombre = await Impresora.elegir();
+                if (nombre) mostrarToast(tr('impresora.conectada', { nombre }), 'exito');
+            } catch (e) {
+                if (e?.codigo !== 'cancelado') mostrarToast(motivoImpresora(e), 'aviso');
+            }
+            pintarImpresora();
+        }
+
+        async function imprimirPrueba() {
+            const config = Impresora.leerConfig();
+            if (config.modo === 'navegador') {
+                imprimirHtml(htmlDeTicket(ticketPrueba(), config.ancho), 'btnImpresoraPrueba');
+                return;
+            }
+            const boton = document.getElementById('btnImpresoraPrueba');
+            boton.disabled = true;
+            try {
+                await Impresora.imprimir(ticketPrueba().renglones);
+                mostrarToast(tr('impresora.prueba_enviada'), 'exito');
+            } catch (e) {
+                mostrarToast(motivoImpresora(e), 'aviso');
+            } finally {
+                boton.disabled = false;
+                pintarImpresora();
+            }
+        }
+
+        // Al cargar la caja se abre la impresora ya elegida, para que el primer ticket no espere
+        Impresora.reconectar().catch(() => null);
+
         function mostrarVentaCompletada(metodo, venta) {
             document.getElementById('ventaMensaje').textContent =
                 tr('venta.mensaje', { folio: venta.id_venta, total: formatoDinero(venta.total), metodo: nombreMetodo(metodo) });
@@ -3112,7 +3299,8 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             ultimoTicket = venta.ticket || null;
             document.getElementById('btnReimprimir').style.display = ultimoTicket ? '' : 'none';
 
-            ventaParaCliente = { ticket: venta.ticket ? htmlTicket(venta.ticket) : null };
+            // La pantalla del cliente lo muestra siempre a 80 mm (su marco mide eso)
+            ventaParaCliente = { ticket: venta.ticket ? htmlDeTicket(ticketVenta(venta.ticket), 80) : null };
             abrirModal('modalVenta');
             document.getElementById('btnFinalizarVenta').focus();
             imprimirTicket(ultimoTicket);

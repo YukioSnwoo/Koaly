@@ -125,7 +125,7 @@
     }
 
     /* ---------- Ticket ---------- */
-    // Llega ya armado: es el mismo HTML que la caja manda a la impresora (htmlTicket).
+    // Llega ya armado: es el mismo HTML que la caja manda a la impresora (htmlDeTicket, siempre a 80 mm).
     // Va en un iframe para que sus estilos de 80 mm no se mezclen con los de esta página.
     let ticketImpreso = null;
 
