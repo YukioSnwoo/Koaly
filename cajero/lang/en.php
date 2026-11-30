@@ -369,7 +369,7 @@ return [
     'impresora.modo_local' => 'Koaly Printer app (Mac, works in Safari)',
     'impresora.ayuda_navegador' => 'Uses the printer installed on this computer (with its driver). Pick the paper width so the receipt is not cut off.',
     'impresora.ayuda_usb' => 'Plug in the printer, turn it on and press “Connect printer”. No driver needed.',
-    'impresora.ayuda_local' => 'For Safari on a Mac. Install the Koaly Printer app once (the project’s impresora-mac folder) and pair the printer over Bluetooth. Then press “Check connection”.',
+    'impresora.ayuda_local' => 'For Safari on a Mac. Install the Koaly Printer app once (the project’s impresora-mac folder) and plug the printer in by USB (or pair it over Bluetooth). Then press “Check connection”.',
     'impresora.ayuda_serie' => 'First pair the printer in this computer’s Bluetooth settings (the PIN is usually 0000 or 1234). Then press “Connect printer” and pick it from the list.',
     'impresora.ancho' => 'Paper width',
     'impresora.baudios' => 'Port speed',
@@ -395,6 +395,6 @@ return [
     'impresora.error_usb_sin_salida' => 'That USB device does not look like a printer.',
     'impresora.error_serie_ocupada' => 'The printer port is busy or not responding. Check that it is on and paired.',
     'impresora.error_local_sin_programa' => 'The Koaly Printer app was not found on this computer. Install it with impresora-mac/instalar.sh (installation guide, “Receipt printer”).',
-    'impresora.error_local_sin_impresora' => 'Koaly Printer is running but cannot find the printer. Check that it is on and paired over Bluetooth.',
+    'impresora.error_local_sin_impresora' => 'Koaly Printer is running but cannot find the printer. Check that it is on and plugged in by USB (or paired over Bluetooth).',
     'impresora.error_envio' => 'The printer did not respond. Check that it is on, has paper and is connected.',
 ];

@@ -178,7 +178,7 @@ La caja imprime el ticket de venta, el arqueo, el retiro y el corte. Se configur
 | Ventana de impresión del navegador | Cualquiera | Una impresora instalada en el sistema, con su driver. Es lo que viene de fábrica. |
 | Directo a la térmica por cable USB | Chrome o Edge | Nada más: no lleva driver. |
 | Directo a la térmica por Bluetooth | Chrome o Edge | Emparejar la impresora en los ajustes de Bluetooth del sistema. |
-| Programa Koaly Impresora | **Safari** (o cualquiera) en Mac | Instalar el programa una vez (abajo) y emparejar la impresora por Bluetooth. |
+| Programa Koaly Impresora | **Safari** (o cualquiera) en Mac | Instalar el programa una vez (abajo) y conectar la impresora por cable USB (o por Bluetooth). |
 
 Las tres opciones directas mandan el ticket en ESC/POS, el idioma de las térmicas genéricas de 58 y 80 mm. Así el ticket sale sin ventana de impresión. En la misma pantalla se elige el ancho del papel (58 mm = 32 columnas, 80 mm = 48) y, si en lugar de á, ñ o ¿ salen símbolos raros, la opción **sin acentos**. **Imprimir prueba** saca una regla de columnas, los acentos y un total para revisarlo.
 
@@ -188,9 +188,12 @@ Si la impresión directa falla (impresora apagada, sin papel o fuera de alcance)
 
 ### Mac con Safari: programa Koaly Impresora
 
-Safari no deja que una página web hable con USB ni con Bluetooth, ni que una página https llame a un programa local por http. Por eso, en Mac, la caja le manda el ticket a un programa pequeño que corre en la misma computadora ([`impresora-mac/`](../impresora-mac/)). El programa escucha en `https://127.0.0.1:17777` y lo escribe a la impresora por Bluetooth. Solo usa Python 3, sin nada extra.
+Safari no deja que una página web hable con USB ni con Bluetooth, ni que una página https llame a un programa local por http. Por eso, en Mac, la caja le manda el ticket a un programa pequeño que corre en la misma computadora ([`impresora-mac/`](../impresora-mac/)). El programa escucha en `https://127.0.0.1:17777` y lo pasa a la impresora. Solo usa Python 3, sin nada extra.
 
-1. **Emparejar la impresora.** *Ajustes del Sistema → Bluetooth*, enciende la térmica y dale *Conectar* (si pide PIN, suele ser `0000` o `1234`). Las de 58 mm suelen anunciarse con un nombre como `POS58C7`.
+- **Por cable USB (recomendado).** El programa usa el backend `usb` de CUPS que trae macOS, que manda los bytes tal cual. No se agrega ninguna impresora en el sistema (macOS ya no admite colas "raw").
+- **Por Bluetooth**, si no hay una por cable. Con algunas térmicas genéricas (la POS58C7, por ejemplo) la Mac solo logra mandar el primer ticket después de emparejarla; los siguientes "salen" sin error pero no llegan. Si te pasa, usa el cable.
+
+1. **Conectar la impresora.** Por cable USB, encendida. O por Bluetooth: *Ajustes del Sistema → Bluetooth*, enciende la térmica y dale *Conectar* (si pide PIN, suele ser `0000` o `1234`).
 2. **Instalar el programa.** En la Terminal, desde la carpeta del proyecto:
 
    ```bash
@@ -202,11 +205,11 @@ Safari no deja que una página web hable con USB ni con Bluetooth, ni que una p�
    - Crea un certificado que solo vale para `localhost` y `127.0.0.1`, y le pide a la Mac que confíe en él. Aquí la Mac te pide tu contraseña.
    - Lo deja arrancando solo al iniciar sesión.
 
-   Al terminar muestra algo como `{"ok": true, "puerto": "/dev/cu.POS58C7"}`.
+   Al terminar muestra algo como `{"ok": true, "puerto": "USB POS-58"}` (o `"/dev/cu.POS58C7"` por Bluetooth).
 3. **En la caja (Safari):** *Impresora → Programa Koaly Impresora (Mac, sirve en Safari)*, ancho del papel, *Revisar conexión* e *Imprimir prueba*.
 
 Detalles:
-- Busca sola la impresora entre los puertos Bluetooth (`/dev/cu.*` con nombres como POS, Printer, MTP o PT-210). Para fijar una, edita `puerto_serie` en `~/Library/Application Support/KoalyImpresora/config.json`, por ejemplo `"/dev/cu.POS58C7"`. Los cambios aplican desde el siguiente ticket.
+- Busca sola la impresora: primero por USB y luego entre los puertos Bluetooth (`/dev/cu.*`). En los dos casos, solo las que tienen nombre de térmica (POS, Printer, MTP, PT-210…); a una impresora de tinta nunca le manda el ticket. Para fijar una, edita `~/Library/Application Support/KoalyImpresora/config.json`: `usb` con la dirección que lista `/usr/libexec/cups/backend/usb` (por ejemplo `"usb://Printer/POS-58?serial=…"`), o `puerto_serie` (por ejemplo `"/dev/cu.POS58C7"`). Los cambios aplican desde el siguiente ticket.
 - Solo acepta tickets de las páginas en `origenes` del mismo archivo (de fábrica, `https://koalicius.com` y `https://www.koalicius.com`). Si Koaly corre en otro dominio, agrégalo ahí.
 - El certificado dura 800 días. Para renovarlo, o para actualizar el programa, vuelve a correr `instalar.sh`.
 - Registro de lo impreso y de los errores: `~/Library/Application Support/KoalyImpresora/koaly_impresora.log`.
@@ -234,7 +237,8 @@ Detalles:
 | Los estilos no cambian después de subir algo | Recarga sin caché (Cmd + Shift + R o Ctrl + F5). |
 | Creé `ACTIVO` y el sitio sigue abriendo normal | Que el archivo se llame exactamente `ACTIVO` y esté en `public_html/mantenimiento/`, y que `public_html/.htaccess` tenga el bloque de mantenimiento. |
 | La caja dice "No se encontró el programa Koaly Impresora" | Corre `bash impresora-mac/instalar.sh`. Si ya estaba, revisa que `curl https://127.0.0.1:17777/estado` responda y lee `koaly_impresora.log`. |
-| Koaly Impresora "no encuentra la impresora" | Que esté encendida y emparejada en *Ajustes del Sistema → Bluetooth*. En la Terminal, `ls /dev/cu.*` debe mostrarla; si tiene otro nombre, ponlo en `puerto_serie` de `config.json`. |
+| Koaly Impresora "no encuentra la impresora" | Por cable: que esté encendida y que `/usr/libexec/cups/backend/usb` la liste en la Terminal; si su nombre no parece de térmica, pon su dirección en `usb` de `config.json`. Por Bluetooth: que esté emparejada y que `ls /dev/cu.*` la muestre (si tiene otro nombre, ponlo en `puerto_serie`). |
+| Por Bluetooth sale el primer ticket y los demás no | La Mac no se vuelve a enlazar con esa impresora. Conéctala por cable USB. |
 | El ticket sale con símbolos raros en lugar de acentos | En *Impresora*, marca **sin acentos**: la impresora no tiene la página de códigos PC850. |
 | La regla de *Imprimir prueba* se parte en dos renglones | El ancho del papel elegido no es el de la impresora: cambia entre 58 y 80 mm. |
 | Borré `ACTIVO` y sigue la pantalla de mantenimiento | Recarga sin caché; si sigue, revisa que no haya quedado otro `ACTIVO` (por ejemplo, subido por FTP). |

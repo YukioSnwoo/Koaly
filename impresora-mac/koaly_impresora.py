@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """
-Koaly Impresora: puente entre la caja de Koaly y una térmica Bluetooth en una Mac.
+Koaly Impresora: puente entre la caja de Koaly y una térmica (USB o Bluetooth) en una Mac.
 
 Safari no puede hablar con USB ni con Bluetooth desde una página web, y tampoco deja
 que una página https llame a http://localhost. Este programa escucha en
 https://127.0.0.1:17777 (con un certificado local en el que la Mac confía), recibe
-el ticket ya convertido a ESC/POS por cajero/impresora.js y lo escribe al puerto
-serie de la impresora emparejada (/dev/cu.POS58C7, por ejemplo).
+el ticket ya convertido a ESC/POS por cajero/impresora.js y lo manda a la impresora:
+  - Por cable USB, con el backend "usb" de CUPS que trae macOS, que pasa los bytes tal
+    cual. No se crea ninguna impresora en el sistema (macOS ya no admite colas raw).
+  - Si no hay una por USB, al puerto serie de la emparejada por Bluetooth
+    (/dev/cu.POS58C7, por ejemplo).
 
 Solo usa la biblioteca estándar de Python. Lo instala y lo deja corriendo al iniciar
 sesión ./instalar.sh (docs/INSTALACION.md, "Impresora de tickets").
 
-    GET  /estado    -> {"ok": true, "puerto": "/dev/cu.POS58C7" | null}
+    GET  /estado    -> {"ok": true, "puerto": "USB POS-58" | "/dev/cu.POS58C7" | null}
     POST /imprimir  -> cuerpo: bytes ESC/POS. {"ok": true} o {"ok": false, "error": "..."}
 
 Los códigos de error son los de cajero/impresora.js (impresora.error_* en cajero/lang).
@@ -22,18 +25,22 @@ import json
 import os
 import re
 import ssl
+import subprocess
 import sys
 import termios
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlsplit
 
 PUERTO_HTTPS = 17777
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 ARCHIVO_CONFIG = os.path.join(CARPETA, 'config.json')
 
 CONFIG_INICIAL = {
-    # null: busca solo la impresora entre los puertos serie; o la ruta fija, p. ej. "/dev/cu.POS58C7"
+    # null: busca sola la impresora USB; o la dirección fija que da el backend, p. ej. "usb://Printer/POS-58?serial=..."
+    'usb': None,
+    # null: busca sola la impresora entre los puertos serie; o la ruta fija, p. ej. "/dev/cu.POS58C7"
     'puerto_serie': None,
     'baudios': 9600,
     # Páginas que pueden mandar a imprimir (las demás reciben 403)
@@ -45,6 +52,8 @@ PUERTOS_DEL_SISTEMA = re.compile(r'Bluetooth-Incoming-Port|debug-console|wlan-de
 # Nombres típicos de térmicas: POS58C7, MTP-II, PT-210, Printer001, XP-58...
 # (sin "58" u "80" sueltos: una bocina EDIFIER R1280DB también los trae)
 PARECE_IMPRESORA = re.compile(r'pos|print|mtp|pt-?2\d\d|xp-|thermal|receipt', re.I)
+
+BACKEND_USB = '/usr/libexec/cups/backend/usb'
 
 BAUDIOS = {9600: termios.B9600, 19200: termios.B19200, 38400: termios.B38400, 115200: termios.B115200}
 MAXIMO_TICKET = 256 * 1024
@@ -78,6 +87,45 @@ def buscar_puerto(config):
     return impresoras[0] if impresoras else None
 
 
+usb_visto = {'cuando': 0.0, 'uri': None}   # el backend tarda: se recuerda unos segundos
+
+
+def buscar_usb(config):
+    """La impresora USB según el backend de CUPS: líneas 'direct usb://Marca/Modelo?serial=…'."""
+    if config.get('usb'):
+        return config['usb']
+    if time.time() - usb_visto['cuando'] < 10:
+        return usb_visto['uri']
+    uri = None
+    try:
+        salida = subprocess.run([BACKEND_USB], capture_output=True, text=True, timeout=10).stdout
+        uris = [l.split()[1] for l in salida.splitlines() if l.startswith('direct usb://')]
+        # Solo las que parecen térmicas: a una impresora de tinta no se le mandan comandos ESC/POS
+        termicas = [u for u in uris if PARECE_IMPRESORA.search(unquote(u[len('usb://'):]))]
+        uri = termicas[0] if termicas else None
+    except (OSError, subprocess.TimeoutExpired, IndexError) as e:
+        log(f'backend usb: {e}')
+    usb_visto.update(cuando=time.time(), uri=uri)
+    return uri
+
+
+def nombre_usb(uri):
+    partes = urlsplit(uri)
+    return 'USB ' + unquote(partes.path.strip('/') or partes.netloc)
+
+
+def mandar_usb(uri, datos):
+    """El backend lee el ticket de la entrada estándar y lo pasa tal cual a la impresora."""
+    resultado = subprocess.run(
+        [uri, '1', os.environ.get('USER', 'koaly'), 'Koaly', '1', ''],
+        executable=BACKEND_USB, input=datos, capture_output=True,
+        env=dict(os.environ, DEVICE_URI=uri), timeout=ESPERA_MAXIMA,
+    )
+    if resultado.returncode != 0:
+        mensaje = resultado.stderr.decode(errors='replace').strip().splitlines()
+        raise OSError(f'backend usb terminó con {resultado.returncode}: {mensaje[-1] if mensaje else ""}')
+
+
 def escribir(puerto, datos, baudios):
     fd = os.open(puerto, os.O_RDWR | os.O_NOCTTY)
     try:
@@ -96,6 +144,18 @@ def escribir(puerto, datos, baudios):
 
 def imprimir(datos):
     config = leer_config()
+    uri = buscar_usb(config)
+    if uri:
+        with candado:
+            try:
+                mandar_usb(uri, datos)
+            except (OSError, subprocess.TimeoutExpired) as e:
+                log(f'{uri}: {e}')
+                usb_visto['cuando'] = 0.0   # quizá se desconectó: se vuelve a buscar
+                return 'envio'
+        log(f'{uri}: {len(datos)} bytes enviados')
+        return None
+
     puerto = buscar_puerto(config)
     if not puerto:
         return 'local_sin_impresora'
@@ -119,8 +179,14 @@ def imprimir(datos):
     if 'error' in resultado:
         log(f'{puerto}: {resultado["error"]}')
         return 'serie_ocupada'
-    log(f'{puerto}: {len(datos)} bytes impresos')
+    log(f'{puerto}: {len(datos)} bytes enviados')
     return None
+
+
+def impresora_actual(config):
+    """La que se usaría ahora: primero USB, luego Bluetooth."""
+    uri = buscar_usb(config)
+    return nombre_usb(uri) if uri else buscar_puerto(config)
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -164,8 +230,7 @@ class Manejador(BaseHTTPRequestHandler):
             return self.responder(403, {'ok': False, 'error': 'origen'})
         if self.path != '/estado':
             return self.responder(404, {'ok': False}, origen)
-        puerto = buscar_puerto(leer_config())
-        self.responder(200, {'ok': True, 'puerto': puerto}, origen)
+        self.responder(200, {'ok': True, 'puerto': impresora_actual(leer_config())}, origen)
 
     def do_POST(self):
         permitido, origen = self.origen_permitido()
@@ -197,7 +262,7 @@ def main():
     servidor = ThreadingHTTPServer(('127.0.0.1', PUERTO_HTTPS), Manejador)
     servidor.socket = contexto.wrap_socket(servidor.socket, server_side=True)
     log(f'Koaly Impresora escuchando en https://127.0.0.1:{PUERTO_HTTPS} '
-        f'(impresora: {buscar_puerto(leer_config()) or "no encontrada"})')
+        f'(impresora: {impresora_actual(leer_config()) or "no encontrada"})')
     servidor.serve_forever()
 
 

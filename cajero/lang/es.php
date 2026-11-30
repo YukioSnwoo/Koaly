@@ -370,7 +370,7 @@ return [
     'impresora.modo_local' => 'Programa Koaly Impresora (Mac, sirve en Safari)',
     'impresora.ayuda_navegador' => 'Usa la impresora instalada en la computadora (con su driver). Elige el ancho del papel para que el ticket no salga cortado.',
     'impresora.ayuda_usb' => 'Conecta la impresora con el cable, enciéndela y pulsa «Conectar impresora». No hace falta instalar driver.',
-    'impresora.ayuda_local' => 'Para Safari en Mac. Instala una vez el programa Koaly Impresora (carpeta impresora-mac del proyecto) y empareja la impresora por Bluetooth. Luego pulsa «Revisar conexión».',
+    'impresora.ayuda_local' => 'Para Safari en Mac. Instala una vez el programa Koaly Impresora (carpeta impresora-mac del proyecto) y conecta la impresora por cable USB (o emparéjala por Bluetooth). Luego pulsa «Revisar conexión».',
     'impresora.ayuda_serie' => 'Primero empareja la impresora en los ajustes de Bluetooth de la computadora (el PIN suele ser 0000 o 1234). Luego pulsa «Conectar impresora» y elígela de la lista.',
     'impresora.ancho' => 'Ancho del papel',
     'impresora.baudios' => 'Velocidad del puerto',
@@ -396,6 +396,6 @@ return [
     'impresora.error_usb_sin_salida' => 'Ese dispositivo USB no parece una impresora.',
     'impresora.error_serie_ocupada' => 'El puerto de la impresora está ocupado o no responde. Revisa que esté encendida y emparejada.',
     'impresora.error_local_sin_programa' => 'No se encontró el programa Koaly Impresora en esta computadora. Instálalo con impresora-mac/instalar.sh (guía de instalación, «Impresora de tickets»).',
-    'impresora.error_local_sin_impresora' => 'Koaly Impresora está corriendo pero no encuentra la impresora. Revisa que esté encendida y emparejada por Bluetooth.',
+    'impresora.error_local_sin_impresora' => 'Koaly Impresora está corriendo pero no encuentra la impresora. Revisa que esté encendida y conectada por USB (o emparejada por Bluetooth).',
     'impresora.error_envio' => 'La impresora no respondió. Revisa que esté encendida, con papel y conectada.',
 ];
