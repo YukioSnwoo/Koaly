@@ -2928,6 +2928,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
 
         // Renglones. El estilo es la clase del HTML; impresora.js usa los mismos nombres.
         const R = {
+            logo: () => ({ tipo: 'logo' }),          // el koala (Impresora.prepararLogo)
             marca: () => ({ tipo: 'marca', texto: 'KOALY' }),
             centro: (texto, estilo = '') => ({ tipo: 'centro', texto: String(texto ?? ''), estilo }),
             fila: (izq, der, estilo = '') => ({ tipo: 'fila', izq: String(izq ?? ''), der: String(der ?? ''), estilo }),
@@ -2948,6 +2949,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         font-size: ${angosto ? 11 : 12}px; line-height: 1.35; color: #000;
     }
     .centro { text-align: center; }
+    .logo img { display: inline-block; width: 18mm; height: auto; image-rendering: pixelated; margin-bottom: 1mm; }
     .marca { font-size: ${angosto ? 18 : 20}px; font-weight: 700; letter-spacing: 0.2em; }
     .sucursal { font-weight: 700; margin-top: 2px; }
     .chico { font-size: ${angosto ? 10 : 11}px; }
@@ -2975,6 +2977,10 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
                 `<div class="fila ${estilo}"><span>${html(izq)}</span><span>${html(der)}</span></div>`;
             const cuerpo = renglones.map(r => {
                 switch (r.tipo) {
+                    case 'logo': {
+                        const logo = Impresora.logo();
+                        return logo ? `<div class="centro logo"><img src="${logo.dataUrl}" alt=""></div>` : '';
+                    }
                     case 'marca': return `<div class="centro marca">${html(r.texto)}</div>`;
                     case 'centro': return `<div class="centro ${r.estilo}">${html(r.texto)}</div>`;
                     case 'fila': return fila(r.izq, r.der, r.estilo);
@@ -3002,7 +3008,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
 
         function ticketVenta(t) {
             const articulos = t.lineas.reduce((n, l) => n + Number(l.cantidad), 0);
-            const renglones = [R.marca()];
+            const renglones = [R.logo(), R.marca()];
             if (t.sucursal) renglones.push(R.centro(tr('ticket.sucursal', { s: t.sucursal }), 'sucursal'));
             if (t.direccion) renglones.push(R.centro(t.direccion, 'chico'));
             if (t.telefono) renglones.push(R.centro(tr('ticket.tel', { t: t.telefono }), 'chico'));
@@ -3054,7 +3060,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
                 : tr(c.resultado === 'Faltante' ? 'resultado.faltante' : 'resultado.sobrante', { monto: formatoDinero(Math.abs(c.diferencia)) });
 
             const renglones = [
-                R.marca(),
+                R.logo(), R.marca(),
                 R.centro(tr('ticket_corte.titulo'), 'titulo-ticket'),
                 R.linea(),
                 R.fila(tr('ticket.folio'), '#' + c.folio, 'destacado'),
@@ -3094,7 +3100,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         function ticketArqueo() {
             const a = arqueoActual;
             const renglones = [
-                R.marca(),
+                R.logo(), R.marca(),
                 R.centro(tr('ticket_arqueo.titulo'), 'titulo-ticket'),
                 R.linea(),
                 R.fila(tr('ticket.caja'), cajaActual.etiqueta),
@@ -3125,7 +3131,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         // Comprobante del retiro parcial: va dentro del sobre de la tómbola
         function ticketRetiro(r) {
             const renglones = [
-                R.marca(),
+                R.logo(), R.marca(),
                 R.centro(tr('ticket_retiro.titulo'), 'titulo-ticket'),
                 R.linea(),
                 R.fila(tr('ticket.folio'), '#' + r.folio, 'destacado'),
@@ -3150,7 +3156,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             return {
                 titulo: tr('impresora.prueba_titulo'),
                 renglones: [
-                    R.marca(),
+                    R.logo(), R.marca(),
                     R.centro(tr('impresora.prueba_titulo'), 'titulo-ticket'),
                     R.linea(),
                     R.fila(tr('impresora.ancho'), `${config.ancho} mm`),
@@ -3171,6 +3177,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         // Imprime directo a la térmica si así está configurada esta computadora; si no
         // (o si falla), con la ventana de impresión del navegador
         async function imprimirComprobante(ticket, idEnfoque) {
+            await Impresora.logoListo();   // sin él (si no cargó) el ticket sale igual
             const config = Impresora.leerConfig();
             if (config.modo !== 'navegador') {
                 try {
@@ -3263,6 +3270,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         }
 
         async function imprimirPrueba() {
+            await Impresora.logoListo();
             const config = Impresora.leerConfig();
             if (config.modo === 'navegador') {
                 imprimirHtml(htmlDeTicket(ticketPrueba(), config.ancho), 'btnImpresoraPrueba');
@@ -3281,8 +3289,9 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             }
         }
 
-        // Al cargar la caja se abre la impresora ya elegida, para que el primer ticket no espere
+        // Al cargar la caja se abre la impresora ya elegida y se prepara el logo, para que el primer ticket no espere
         Impresora.reconectar().catch(() => null);
+        Impresora.prepararLogo('../Imagenes/koala/koala-normal.png');
 
         function mostrarVentaCompletada(metodo, venta) {
             document.getElementById('ventaMensaje').textContent =

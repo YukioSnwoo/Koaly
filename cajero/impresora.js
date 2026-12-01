@@ -29,6 +29,7 @@
     const URL_LOCAL = 'https://127.0.0.1:17777';            // impresora-mac/koaly_impresora.py
 
     const ESC = 0x1b, GS = 0x1d, FS = 0x1c, LF = 0x0a;
+    const LOGO_PUNTOS = 144;    // ancho del logo: 18 mm a 203 ppp (las térmicas de 58 y 80 mm)
 
     class ErrorImpresora extends Error {
         constructor(codigo, detalle = '') {
@@ -137,6 +138,109 @@
         return salida;
     }
 
+    /* ---------- Logo ---------- */
+    // El koala se pasa una vez a puntos negros y blancos (la térmica no tiene grises):
+    // lo oscuro sale negro, y lo claro (ojos, nariz, contorno) y el fondo, blanco. De ese
+    // mismo mapa salen la imagen ESC/POS y la que va en el HTML.
+    let logo = null;     // { ancho, alto, bytesFila, puntos: Uint8Array, dataUrl }
+    let logoListo = Promise.resolve(null);
+
+    function prepararLogo(url) {
+        logoListo = new Promise((listo) => {
+            if (typeof Image === 'undefined' || typeof document === 'undefined') return listo(null);
+            const imagen = new Image();
+            imagen.onload = () => {
+                try { logo = logoEnPuntos(imagen); } catch (e) { logo = null; }
+                listo(logo);
+            };
+            imagen.onerror = () => listo(null);   // sin logo el ticket sale igual
+            imagen.src = url;
+        });
+        return logoListo;
+    }
+
+    const luz = (d, i) => (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+
+    function logoEnPuntos(imagen) {
+        const lienzo = (ancho, alto) => {
+            const c = document.createElement('canvas');
+            c.width = ancho;
+            c.height = alto;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#fff';                // lo transparente cuenta como papel
+            ctx.fillRect(0, 0, ancho, alto);
+            return [c, ctx];
+        };
+
+        // Se recorta al dibujo (las imágenes del koala traen mucho margen)
+        const [original, ctxOriginal] = lienzo(imagen.naturalWidth, imagen.naturalHeight);
+        ctxOriginal.drawImage(imagen, 0, 0);
+        const fuente = ctxOriginal.getImageData(0, 0, original.width, original.height).data;
+        let x0 = original.width, y0 = original.height, x1 = -1, y1 = -1;
+        for (let y = 0; y < original.height; y++) {
+            for (let x = 0; x < original.width; x++) {
+                if (luz(fuente, (y * original.width + x) * 4) < 0.9) {
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
+                }
+            }
+        }
+        if (x1 < 0) return null;
+
+        const ancho = LOGO_PUNTOS;
+        const alto = Math.max(1, Math.round((y1 - y0 + 1) * ancho / (x1 - x0 + 1)));
+
+        // Se dibuja al triple y cada punto final queda blanco si alguno de sus 9 lo es:
+        // así las líneas claras más finas que un punto (la sonrisa) no se pierden
+        const [grande, ctxGrande] = lienzo(ancho * 3, alto * 3);
+        ctxGrande.imageSmoothingQuality = 'high';
+        ctxGrande.drawImage(original, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, ancho * 3, alto * 3);
+        const detalle = ctxGrande.getImageData(0, 0, ancho * 3, alto * 3).data;
+        const blanco = new Uint8Array(ancho * alto);
+        for (let y = 0; y < alto * 3; y++) {
+            for (let x = 0; x < ancho * 3; x++) {
+                if (luz(detalle, (y * ancho * 3 + x) * 4) >= 0.45) blanco[((y / 3) | 0) * ancho + ((x / 3) | 0)] = 1;
+            }
+        }
+
+        // Las líneas blancas de un punto (lo que desaparece al abrir con 3×3) se engruesan
+        // un punto hacia abajo: en papel una línea de un punto casi no se ve
+        const en = (m, x, y) => (x < 0 || y < 0 || x >= ancho || y >= alto) ? 1 : m[y * ancho + x];  // fuera: papel
+        const cuentaBlancos = (m, x, y) => {
+            let n = 0;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += en(m, x + dx, y + dy);
+            return n;
+        };
+        const erosion = new Uint8Array(ancho * alto);    // blanco si sus 9 vecinos son blancos
+        const apertura = new Uint8Array(ancho * alto);   // blanco si alguno de sus 9 vecinos sobrevivió la erosión
+        for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) erosion[y * ancho + x] = cuentaBlancos(blanco, x, y) === 9 ? 1 : 0;
+        for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) apertura[y * ancho + x] = cuentaBlancos(erosion, x, y) > 0 ? 1 : 0;
+        for (let y = alto - 1; y > 0; y--) {
+            for (let x = 0; x < ancho; x++) {
+                const arriba = (y - 1) * ancho + x;
+                if (blanco[arriba] && !apertura[arriba]) blanco[y * ancho + x] = 1;
+            }
+        }
+
+        const [chico, ctx] = lienzo(ancho, alto);
+        const pixeles = ctx.getImageData(0, 0, ancho, alto);
+        const bytesFila = Math.ceil(ancho / 8);
+        const puntos = new Uint8Array(bytesFila * alto);
+        for (let y = 0; y < alto; y++) {
+            for (let x = 0; x < ancho; x++) {
+                const i = (y * ancho + x) * 4;
+                const negro = !blanco[y * ancho + x];
+                if (negro) puntos[y * bytesFila + (x >> 3)] |= 0x80 >> (x & 7);
+                pixeles.data[i] = pixeles.data[i + 1] = pixeles.data[i + 2] = negro ? 0 : 255;
+                pixeles.data[i + 3] = 255;
+            }
+        }
+        ctx.putImageData(pixeles, 0, 0);
+        return { ancho, alto, bytesFila, puntos, dataUrl: chico.toDataURL('image/png') };
+    }
+
     /* ---------- Renglones a ESC/POS ---------- */
     // Mismos nombres de estilo que las clases del ticket en HTML
     const NEGRITA = ['marca', 'sucursal', 'titulo-ticket', 'destacado', 'total', 'gracias'];
@@ -162,6 +266,14 @@
         for (const r of renglones) {
             const n = (t) => normalizar(t, sinAcentos);
             switch (r.tipo) {
+                case 'logo':
+                    if (!logo) break;
+                    estilo('', 1);
+                    // GS v 0: imagen de puntos, una fila tras otra (bytesFila × alto)
+                    poner(GS, 0x76, 0x30, 0,
+                        logo.bytesFila & 0xff, logo.bytesFila >> 8, logo.alto & 0xff, logo.alto >> 8);
+                    for (const b of logo.puntos) salida.push(b);
+                    break;
                 case 'linea':
                     estilo('', 0);
                     texto('-'.repeat(ancho));
@@ -387,6 +499,7 @@
     }
 
     async function imprimir(renglones) {
+        await logoListo;
         const config = leerConfig();
         if (!soporta(config.modo) || config.modo === 'navegador') throw new ErrorImpresora('sin_soporte');
         if (!(await reconectar())) throw new ErrorImpresora('sin_elegir');
@@ -416,6 +529,9 @@
         desconectar,
         imprimir,
         bytesTicket,
+        prepararLogo,
+        logo: () => logo,
+        logoListo: () => logoListo,
         conectada: () => conexion ? conexion.nombre : null,
         confirmada: () => !!conexion?.confirmada,
     };
