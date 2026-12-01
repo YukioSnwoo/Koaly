@@ -14,7 +14,8 @@ el ticket ya convertido a ESC/POS por cajero/impresora.js y lo manda a la impres
 Solo usa la biblioteca estándar de Python. Lo instala y lo deja corriendo al iniciar
 sesión ./instalar.sh (docs/INSTALACION.md, "Impresora de tickets").
 
-    GET  /estado    -> {"ok": true, "puerto": "USB POS-58" | "/dev/cu.POS58C7" | null}
+    GET  /estado    -> {"ok": true, "puerto": "USB CLA58" | "/dev/cu.POS58C7" | null,
+                        "tipo": "usb" | "bluetooth" | null}
     POST /imprimir  -> cuerpo: bytes ESC/POS. {"ok": true} o {"ok": false, "error": "..."}
 
 Los códigos de error son los de cajero/impresora.js (impresora.error_* en cajero/lang).
@@ -24,6 +25,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import ssl
 import subprocess
 import sys
@@ -90,6 +92,16 @@ def buscar_puerto(config):
 usb_visto = {'cuando': 0.0, 'uri': None}   # el backend tarda: se recuerda unos segundos
 
 
+def parece_termica(uri, id_dispositivo):
+    """Por el nombre (POS, Printer…) o por lo que declara: las de tinta y láser anuncian
+    sus lenguajes (CMD:PCL, CMD:BJL, CMD:URF…); las térmicas genéricas no anuncian ninguno
+    (la POS58C7 por cable se presenta como "MFG:TECH;MDL:CLA58;") o dicen ESC/POS."""
+    if PARECE_IMPRESORA.search(unquote(uri[len('usb://'):])):
+        return True
+    lenguajes = re.search(r'(?:^|;)\s*(?:CMD|COMMAND SET)\s*:([^;]*)', id_dispositivo, re.I)
+    return lenguajes is None or bool(re.search(r'ESC/?POS', lenguajes.group(1), re.I))
+
+
 def buscar_usb(config):
     """La impresora USB según el backend de CUPS: líneas 'direct usb://Marca/Modelo?serial=…'."""
     if config.get('usb'):
@@ -99,11 +111,12 @@ def buscar_usb(config):
     uri = None
     try:
         salida = subprocess.run([BACKEND_USB], capture_output=True, text=True, timeout=10).stdout
-        uris = [l.split()[1] for l in salida.splitlines() if l.startswith('direct usb://')]
-        # Solo las que parecen térmicas: a una impresora de tinta no se le mandan comandos ESC/POS
-        termicas = [u for u in uris if PARECE_IMPRESORA.search(unquote(u[len('usb://'):]))]
+        # direct usb://TECH/CLA58?serial=… "TECH CLA58" "TECH CLA58" "MFG:TECH;MDL:CLA58;…" ""
+        lineas = [shlex.split(l) for l in salida.splitlines() if l.startswith('direct usb://')]
+        # Solo térmicas: a una de tinta o láser no se le mandan comandos ESC/POS
+        termicas = [l[1] for l in lineas if parece_termica(l[1], l[4] if len(l) > 4 else '')]
         uri = termicas[0] if termicas else None
-    except (OSError, subprocess.TimeoutExpired, IndexError) as e:
+    except (OSError, subprocess.TimeoutExpired, ValueError) as e:
         log(f'backend usb: {e}')
     usb_visto.update(cuando=time.time(), uri=uri)
     return uri
@@ -230,7 +243,11 @@ class Manejador(BaseHTTPRequestHandler):
             return self.responder(403, {'ok': False, 'error': 'origen'})
         if self.path != '/estado':
             return self.responder(404, {'ok': False}, origen)
-        self.responder(200, {'ok': True, 'puerto': impresora_actual(leer_config())}, origen)
+        config = leer_config()
+        # tipo "usb": la Mac solo la lista si está conectada y prendida. "bluetooth": el
+        # puerto existe mientras esté emparejada, aunque la impresora esté apagada.
+        tipo = 'usb' if buscar_usb(config) else 'bluetooth' if buscar_puerto(config) else None
+        self.responder(200, {'ok': True, 'puerto': impresora_actual(config), 'tipo': tipo}, origen)
 
     def do_POST(self):
         permitido, origen = self.origen_permitido()

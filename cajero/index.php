@@ -3240,8 +3240,9 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             document.getElementById('grupoImpresoraBaudios').hidden = config.modo !== 'serie';
             document.getElementById('chkImpresoraSinAcentos').closest('label').hidden = !directa;
             document.getElementById('impresoraEstadoFila').hidden = !directa;
+            // "Conectada" solo si se puede confirmar; por Bluetooth solo se sabe que está emparejada
             document.getElementById('impresoraEstado').textContent = conectada
-                ? tr('impresora.conectada', { nombre: conectada })
+                ? tr(Impresora.confirmada() ? 'impresora.conectada' : 'impresora.emparejada', { nombre: conectada })
                 : tr('impresora.sin_conectar');
             const btnConectar = document.getElementById('btnImpresoraConectar');
             btnConectar.hidden = !directa;
@@ -3254,7 +3255,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         async function conectarImpresora() {
             try {
                 const nombre = await Impresora.elegir();
-                if (nombre) mostrarToast(tr('impresora.conectada', { nombre }), 'exito');
+                if (nombre) mostrarToast(tr(Impresora.confirmada() ? 'impresora.conectada' : 'impresora.emparejada', { nombre }), 'exito');
             } catch (e) {
                 if (e?.codigo !== 'cancelado') mostrarToast(motivoImpresora(e), 'aviso');
             }

@@ -236,6 +236,7 @@
 
         return {
             modo: 'usb',
+            confirmada: true,   // el navegador la abrió: está conectada
             nombre: dispositivo.productName || `USB ${hex(dispositivo.vendorId)}:${hex(dispositivo.productId)}`,
             dispositivo,
             async enviar(bytes) {
@@ -261,6 +262,8 @@
         const info = puerto.getInfo();
         return {
             modo: 'serie',
+            // Un adaptador USB-serie existe solo si está conectado; un puerto Bluetooth, aunque esté apagada
+            confirmada: !!info.usbVendorId,
             nombre: info.bluetoothServiceClassId ? 'Bluetooth'
                 : info.usbVendorId ? `USB ${hex(info.usbVendorId)}:${hex(info.usbProductId)}`
                 : 'Puerto serie',
@@ -302,6 +305,9 @@
         return {
             modo: 'local',
             nombre: estado.puerto.replace(/^\/dev\/(cu|tty)\./, ''),
+            // Por USB la Mac solo la ve si está conectada y prendida; por Bluetooth el
+            // puerto sigue ahí aunque esté apagada, así que no se puede confirmar
+            confirmada: estado.tipo === 'usb',
             async enviar(bytes) {
                 await pedir('/imprimir', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes });
             },
@@ -411,5 +417,6 @@
         imprimir,
         bytesTicket,
         conectada: () => conexion ? conexion.nombre : null,
+        confirmada: () => !!conexion?.confirmada,
     };
 })();

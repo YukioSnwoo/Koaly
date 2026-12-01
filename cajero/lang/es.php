@@ -378,6 +378,7 @@ return [
     'impresora.estado' => 'Impresora',
     'impresora.conectada' => 'Conectada: {nombre}',
     'impresora.sin_conectar' => 'Sin conectar',
+    'impresora.emparejada' => 'Emparejada: {nombre} (no se puede confirmar si está prendida)',
     'impresora.conectar' => 'Conectar impresora',
     'impresora.revisar' => 'Revisar conexión',
     'impresora.cambiar' => 'Cambiar impresora',

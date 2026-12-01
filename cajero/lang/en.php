@@ -377,6 +377,7 @@ return [
     'impresora.estado' => 'Printer',
     'impresora.conectada' => 'Connected: {nombre}',
     'impresora.sin_conectar' => 'Not connected',
+    'impresora.emparejada' => 'Paired: {nombre} (cannot confirm it is on)',
     'impresora.conectar' => 'Connect printer',
     'impresora.revisar' => 'Check connection',
     'impresora.cambiar' => 'Change printer',
