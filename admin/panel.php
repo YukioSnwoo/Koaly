@@ -2,32 +2,51 @@
 <?php require 'sidebar.php'; ?>
 
 <?php
-$hoy = date('Y-m-d');
+// Mismo umbral de "stock bajo" que el panel del gerente
+require_once __DIR__ . '/../gerente/includes/productos.php';
+
+// Rango de hoy (sin DATE() sobre la columna, para que use el índice de fecha_hora)
+$inicioHoy = date('Y-m-d 00:00:00');
+$finHoy = date('Y-m-d 00:00:00', strtotime('tomorrow'));
 
 // Stats
 $numSucursales = $pdo->query("SELECT COUNT(*) FROM Sucursales WHERE estado = 'Activa'")->fetchColumn();
-$numGerentes = $pdo->query("SELECT COUNT(*) FROM Usuarios WHERE id_rol = 2")->fetchColumn();
-$bajoStock = $pdo->query("SELECT COUNT(*) FROM Inventario_Sucursal WHERE cantidad_disponible <= 5")->fetchColumn();
+$numGerentes = $pdo->query("SELECT COUNT(*) FROM Usuarios WHERE id_rol = 2 AND estado <> 'Baja'")->fetchColumn();
 
-$ventasHoy = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM Ventas WHERE DATE(fecha_hora) = ?");
-$ventasHoy->execute([$hoy]);
+// Stock bajo: productos activos en sucursales activas, por debajo del umbral del gerente.
+// El aviso cuenta productos distintos y la lista muestra cada producto en cada sucursal.
+$stmt = $pdo->prepare("
+    SELECT p.nombre AS producto, s.nombre AS sucursal, i.cantidad_disponible AS cantidad, i.id_producto
+    FROM Inventario_Sucursal i
+    JOIN Productos p  ON p.id_producto = i.id_producto AND p.estado = 'Activo'
+    JOIN Sucursales s ON s.id_sucursal = i.id_sucursal AND s.estado = 'Activa'
+    WHERE i.cantidad_disponible < ?
+    ORDER BY i.cantidad_disponible, p.nombre, s.nombre
+");
+$stmt->execute([STOCK_UMBRAL_BAJO]);
+$filasStockBajo = $stmt->fetchAll();
+$bajoStock = count(array_unique(array_column($filasStockBajo, 'id_producto')));
+$LIMITE_STOCK = 8;
+
+$ventasHoy = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM Ventas WHERE fecha_hora >= ? AND fecha_hora < ?");
+$ventasHoy->execute([$inicioHoy, $finHoy]);
 $totalVentas = $ventasHoy->fetchColumn();
 
-// Sucursales con gerente y ventas del día
+// Sucursales con gerente (sin contar a los dados de baja) y ventas del día
 $sucursales = $pdo->prepare("
     SELECT s.id_sucursal, s.nombre, s.estado,
            g.nombre AS gerente_nombre,
            COALESCE(v.total_ventas, 0) AS ventas_hoy
     FROM Sucursales s
-    LEFT JOIN Usuarios g ON g.id_sucursal = s.id_sucursal AND g.id_rol = 2
+    LEFT JOIN Usuarios g ON g.id_sucursal = s.id_sucursal AND g.id_rol = 2 AND g.estado <> 'Baja'
     LEFT JOIN (
         SELECT id_sucursal, SUM(total) AS total_ventas
-        FROM Ventas WHERE DATE(fecha_hora) = ?
+        FROM Ventas WHERE fecha_hora >= ? AND fecha_hora < ?
         GROUP BY id_sucursal
     ) v ON v.id_sucursal = s.id_sucursal
     ORDER BY s.nombre
 ");
-$sucursales->execute([$hoy]);
+$sucursales->execute([$inicioHoy, $finHoy]);
 $listaSucursales = $sucursales->fetchAll();
 ?>
 
@@ -41,12 +60,14 @@ $listaSucursales = $sucursales->fetchAll();
 <?php
 // Ticket de corte: las sucursales con más ventas primero; el resto se suma en una sola línea.
 $ordenadas = $listaSucursales;
-usort($ordenadas, fn($a, $b) => (float) $b['ventas_hoy'] <=> (float) $a['ventas_hoy']);
+// Empate en ventas (p. ej. temprano, sin ventas): las activas primero, para que la gráfica no abra una cerrada.
+usort($ordenadas, fn($a, $b) => [(float) $b['ventas_hoy'], $b['estado'] === 'Activa'] <=> [(float) $a['ventas_hoy'], $a['estado'] === 'Activa']);
 $lineasTicket = array_slice($ordenadas, 0, 6);
 $restantes = array_slice($ordenadas, 6);
 $sinGerente = count(array_filter($listaSucursales, fn($s) => !$s['gerente_nombre']));
-$inactivas = count(array_filter($listaSucursales, fn($s) => $s['estado'] !== 'Activa'));
-$pendientes = $bajoStock + $sinGerente;
+// Inactivas que sí tienen gerente (las que no tienen ya salen en "sin gerente")
+$inactivas = count(array_filter($listaSucursales, fn($s) => $s['gerente_nombre'] && $s['estado'] !== 'Activa'));
+$pendientes = $bajoStock + $sinGerente + $inactivas;
 
 // Gráfica de ganancias de una sucursal (la dibuja graficas.js); por defecto, la que más vendió hoy
 require_once __DIR__ . '/metricas_ventas.php';
@@ -88,7 +109,7 @@ if ($idGrafica > 0) {
             <?php endif; ?>
         <?php endif; ?>
         <div class="ticket__total">
-            <span><?= e(t('panel.total_dia')) ?></span>
+            <span><?= e(t('panel.total_dia')) ?><small><?= e(t('panel.iva_incluido')) ?></small></span>
             <b>$<?= number_format((float) $totalVentas, 0, '.', ',') ?></b>
         </div>
     </div>
@@ -96,17 +117,37 @@ if ($idGrafica > 0) {
     <div class="pend">
         <p class="section-title"><?= e(t('panel.para_atender')) ?></p>
         <?php if ($bajoStock > 0): ?>
-            <a class="pend__it" href="inventario.php">
-                <span class="pend__ic pend__ic--danger"><i class="ti ti-alert-triangle"></i></span>
-                <span class="pend__txt"><b><?= e(tn('panel.bajo_stock', (int) $bajoStock)) ?></b><small><?= e(t('panel.bajo_stock_ayuda')) ?></small></span>
-                <span class="btn btn--sm"><?= e(t('panel.ver')) ?></span>
-            </a>
+            <details class="pend__it pend__it--lista">
+                <summary>
+                    <span class="pend__ic pend__ic--danger"><i class="ti ti-alert-triangle"></i></span>
+                    <span class="pend__txt"><b><?= e(tn('panel.bajo_stock', $bajoStock)) ?></b><small><?= e(t('panel.bajo_stock_ayuda', ['n' => STOCK_UMBRAL_BAJO])) ?></small></span>
+                    <span class="btn btn--sm"><?= e(t('panel.ver')) ?></span>
+                </summary>
+                <ul class="pend__filas">
+                    <?php foreach (array_slice($filasStockBajo, 0, $LIMITE_STOCK) as $f): ?>
+                        <li>
+                            <span><?= e($f['producto']) ?><small><?= e($f['sucursal']) ?></small></span>
+                            <em class="<?= (int) $f['cantidad'] < STOCK_UMBRAL_CRITICO ? 'is-critico' : '' ?>"><?= e(tn('panel.unidades', (int) $f['cantidad'])) ?></em>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if (count($filasStockBajo) > $LIMITE_STOCK): ?>
+                    <p class="pend__mas"><?= e(tn('panel.stock_mas', count($filasStockBajo) - $LIMITE_STOCK)) ?></p>
+                <?php endif; ?>
+            </details>
         <?php endif; ?>
         <?php if ($sinGerente > 0): ?>
             <a class="pend__it" href="gerentes.php">
                 <span class="pend__ic pend__ic--warn"><i class="ti ti-user-off"></i></span>
-                <span class="pend__txt"><b><?= e(tn('panel.sin_gerente', $sinGerente)) ?></b><small><?= e(tn('panel.sin_gerente_ayuda', $sinGerente)) ?><?= $inactivas > 0 ? ' · ' . e(tn('panel.n_inactivas', $inactivas)) : '' ?></small></span>
+                <span class="pend__txt"><b><?= e(tn('panel.sin_gerente', $sinGerente)) ?></b><small><?= e(tn('panel.sin_gerente_ayuda', $sinGerente)) ?></small></span>
                 <span class="btn btn--primary btn--sm"><?= e(t('panel.asignar')) ?></span>
+            </a>
+        <?php endif; ?>
+        <?php if ($inactivas > 0): ?>
+            <a class="pend__it" href="sucursales.php">
+                <span class="pend__ic pend__ic--warn"><i class="ti ti-building-store"></i></span>
+                <span class="pend__txt"><b><?= e(tn('panel.inactivas', $inactivas)) ?></b><small><?= e(t('panel.inactivas_ayuda')) ?></small></span>
+                <span class="btn btn--sm"><?= e(t('panel.ver')) ?></span>
             </a>
         <?php endif; ?>
         <?php if ($pendientes === 0): ?>
@@ -152,9 +193,9 @@ if ($idGrafica > 0) {
 </section>
 <?php endif; ?>
 
-<div style="margin-top:1rem;display:flex;gap:8px">
-    <a href="sucursales.php" class="btn btn--primary"><i class="ti ti-plus"></i><?= e(t('suc.nueva')) ?></a>
-    <a href="gerentes.php" class="btn btn--primary"><i class="ti ti-user-plus"></i><?= e(t('ger.registrar')) ?></a>
+<div class="panel-acciones">
+    <a href="sucursales.php#nueva" class="btn btn--primary"><i class="ti ti-plus"></i><?= e(t('suc.nueva')) ?></a>
+    <a href="gerentes.php#nuevo" class="btn btn--primary"><i class="ti ti-user-plus"></i><?= e(t('ger.registrar')) ?></a>
 </div>
 
 <?php require 'footer.php'; ?>

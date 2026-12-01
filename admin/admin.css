@@ -82,7 +82,8 @@ button{font:inherit}
   box-shadow:inset 0 0 0 2px var(--peligro);
   animation:alerta-latido 1.6s ease-in-out infinite;
 }
-.sidebar-nav .sidebar-link.sidebar-link--alerta.con-indicador{background:var(--peligro);color:#fff}
+.sidebar-nav .sidebar-link.sidebar-link--alerta.con-indicador,
+.sidebar-nav:not(.lista) .sidebar-link.sidebar-link--alerta.active{background:var(--peligro);color:#fff}
 .sidebar-pill{
   margin-left:auto;
   min-width:24px;
@@ -120,18 +121,6 @@ button{font:inherit}
   border-bottom:2px solid var(--tinta);
 }
 .admin-topbar__izq{display:flex;align-items:center;gap:12px;min-width:0}
-.admin-topbar__titulo{
-  display:flex;align-items:center;gap:9px;
-  font-family:var(--fuente-titulo);
-  font-size:17px;font-weight:700;
-  color:var(--texto);
-  white-space:nowrap;
-}
-.admin-topbar__titulo::before{
-  content:'';width:10px;height:10px;border-radius:3px;
-  background:var(--acento);box-shadow:0 0 0 4px var(--acento-suave-2);
-}
-.admin-topbar__titulo span{font-family:var(--fuente-texto);font-size:15px;font-weight:500;color:var(--texto-3)}
 .admin-topbar__der{display:flex;align-items:center;gap:14px;flex-shrink:0}
 .admin-topbar .sidebar-toggle{display:none}
 
@@ -405,7 +394,8 @@ button{font:inherit}
   border-radius:6px;
   transition:color .15s,background .15s;
 }
-.icon-btn:hover{color:var(--acento-texto);background:var(--acento-suave)}
+.icon-btn:hover:not(:disabled){color:var(--acento-texto);background:var(--acento-suave)}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
 .icon-btn i{font-size:15px}
 
 /* ── Solicitudes de producto (inventario.php?vista=solicitudes) ── */
@@ -647,7 +637,6 @@ button{font:inherit}
   .ficha-admin__imagen{max-width:220px}
 }
 @media(max-width:480px){
-  .admin-topbar__titulo span{display:none}
   .admin-topbar__der{gap:8px}
   .stats-grid,.stats-grid--3{grid-template-columns:1fr}
 }
@@ -770,35 +759,109 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 .pend__txt b{display:block;font-size:14px}
 .pend__txt small{display:block;color:var(--text-secondary);font-size:12px}
 .pend__it .btn{pointer-events:none}
+/* Aviso de stock bajo: se despliega en su lugar con producto, sucursal y unidades */
+.pend__it--lista{display:block}
+.pend__it--lista summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.pend__it--lista summary::-webkit-details-marker{display:none}
+.pend__it--lista:hover{background:var(--bg-accent-muted)}
+.pend__it--lista summary:focus-visible{outline:2px solid var(--acento);outline-offset:4px;border-radius:var(--radius)}
+.pend__filas{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:2px dashed var(--borde-fuerte);display:grid;gap:8px}
+.pend__filas li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px}
+.pend__filas li span{min-width:0;overflow-wrap:anywhere}
+.pend__filas li small{display:block;color:var(--text-secondary);font-size:12px}
+.pend__filas em{font-style:normal;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-warning)}
+.pend__filas em.is-critico{color:var(--text-danger)}
+.pend__mas{margin:8px 0 0;font-size:12px;color:var(--text-secondary)}
+.ticket__total span small{display:block;font-size:11px;opacity:.7}
+.panel-acciones{margin-top:1rem;display:flex;flex-wrap:wrap;gap:8px}
 .pend__mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .pend__mini .stat-card{padding:.8rem 1rem}
 
-/* ── Sucursales: filas con franja de estado ── */
+/* ── Sucursales: fichas que se abren en su lugar (<details>) ── */
 .lista{display:flex;flex-direction:column;gap:14px}
 .suc{
-  display:grid;grid-template-columns:8px minmax(0,1.4fr) minmax(0,1fr) auto auto;align-items:center;gap:16px;
-  padding:0 16px 0 0;overflow:hidden;
+  --franja:var(--text-success);
   background:var(--surface-1);
-  border:2px solid var(--tinta);border-radius:var(--radius-lg);box-shadow:5px 5px 0 var(--tinta);
+  border:2px solid var(--tinta);border-radius:var(--radius-lg);
+  /* La franja de estado es una sombra interior: cubre la ficha completa, cerrada o abierta */
+  box-shadow:inset 8px 0 0 var(--franja),5px 5px 0 var(--tinta);
+  overflow:hidden;
+  scroll-margin-top:84px;   /* al volver de guardar, la ficha queda visible bajo la barra superior */
 }
-.suc__tab{align-self:stretch;background:var(--text-success)}
-.suc--warn .suc__tab{background:var(--text-warning)}
-.suc--bad .suc__tab{background:var(--text-danger)}
-.suc__nombre{padding:14px 0;min-width:0}
+.suc--warn{--franja:var(--text-warning)}
+.suc--bad{--franja:var(--text-danger)}
+
+/* Fila de resumen: estado y botón con ancho fijo para que "Gerente" quede alineado entre fichas */
+.suc__fila{
+  display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 7.5rem 9.5rem;align-items:center;gap:16px;
+  padding:0 16px 0 24px;
+  cursor:pointer;list-style:none;
+}
+.suc__fila::-webkit-details-marker{display:none}
+.suc__fila:focus-visible{outline:3px solid var(--acento);outline-offset:-6px;border-radius:var(--radius-lg)}
+.suc__nombre{display:block;padding:14px 0;min-width:0}
 .suc__nombre b{display:block;font-family:var(--font-display);font-weight:700;font-size:16px}
 .suc__nombre small{display:block;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.suc__gerente{font-size:12px;color:var(--text-secondary)}
-.suc__gerente b{display:block;font-size:13px;font-weight:500;color:var(--text-primary)}
-.suc__acc{display:flex;gap:6px}
+.suc__gerente{display:block;font-size:12px;color:var(--text-secondary);min-width:0}
+.suc__gerente b{display:block;font-size:13px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suc__fila > .badge{justify-self:start}
+.suc__acc{display:flex;justify-content:flex-end}
+.suc__acc .ti{font-size:14px;transition:transform .2s ease}
+.suc[open] .suc__acc .ti{transform:rotate(180deg)}
+.suc[open] .suc__abrir,
+.suc:not([open]) .suc__cerrar{display:none}
+
+/* Contenido de la ficha abierta */
+.suc__detalle{
+  display:grid;gap:18px;
+  margin:0 16px 0 24px;padding:16px 0 18px;
+  border-top:2px dashed var(--borde-fuerte);
+  animation:suc-abre .18s ease-out;
+}
+@keyframes suc-abre{from{opacity:0;transform:translateY(-4px)}}
+.suc__aviso{margin:0;padding:8px 12px;border-radius:var(--radius);font-size:13px;font-weight:500}
+.suc__aviso--error{background:var(--bg-danger);color:var(--text-danger)}
+.suc__aviso--ok{background:var(--bg-success);color:var(--text-success)}
+
+.suc__datos{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px 40px;margin:0}
+.suc__datos dt,
+.suc__campo > span{
+  font-family:var(--fuente-dato);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--texto-3);
+}
+.suc__datos dd{margin:4px 0 0;font-family:var(--font-display);font-weight:700;font-size:18px}
+.suc__cajeros{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;list-style:none}
+.suc__cajeros li{
+  font-family:var(--font);font-size:12px;font-weight:500;
+  padding:2px 10px;border:1.5px solid var(--borde-fuerte);border-radius:999px;background:var(--superficie);
+}
+.suc__vacio{font-family:var(--font);font-size:13px;font-weight:400;color:var(--text-muted)}
+
+/* Nombre, dirección, teléfono / gerente, estado y Guardar / la regla debajo */
+.suc__form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;align-items:end}
+.suc__campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.suc__campo .input,.suc__campo .select{width:100%}
+.suc__guardar{justify-self:end}
+.suc__regla{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text-muted)}
 
 @media(max-width:900px){
   .hero{grid-template-columns:1fr}
-  .suc{grid-template-columns:8px minmax(0,1fr) auto}
-  .suc__gerente,.suc__acc{display:none}
+  .suc__fila{grid-template-columns:minmax(0,1fr) auto;row-gap:0;padding-left:20px}
+  .suc__gerente{display:none}
+  /* El botón baja a una segunda fila: sin él no habría cómo abrir la ficha en el celular */
+  .suc__acc{grid-column:1/-1;justify-content:flex-start;padding-bottom:14px}
+  .suc__detalle{margin-left:20px}
+  .suc__datos{grid-template-columns:1fr 1fr;gap:12px 16px}
+  .suc__datos > div:last-child{grid-column:1/-1}
+  .suc__form{grid-template-columns:1fr}
+  .suc__regla{order:1}
+  .suc__guardar{order:2;justify-self:stretch}
 }
 @media (prefers-reduced-motion:reduce){
   .ticket{animation:none}
   .pend__it{transition:none}
+  .suc__detalle{animation:none}
+  .suc__acc .ti{transition:none}
 }
 
 /* ── Árbol de empleados del gerente (modal en gerentes.php) ── */
@@ -954,3 +1017,92 @@ a.pend__it:hover{background:var(--bg-accent-muted);transform:translate(-2px,-2px
 /* Alta de gerente: la contraseña temporal le llega por correo (gerentes.php) */
 .acceso-por-correo{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:9px 12px;border-radius:var(--radius);background:var(--acento-suave);color:var(--acento-texto);font-size:13px;line-height:1.45}
 .acceso-por-correo .ti{font-size:17px;margin-top:1px}
+
+/* ── Select personalizado (admin.js), el mismo diseño que en el panel del gerente ──
+   Borde de tinta, sombra dura y foco los pone estilos/koaly.css. */
+.select-custom{position:relative;display:inline-block;vertical-align:middle;min-width:0;max-width:100%}
+.select-custom > select{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;opacity:0;pointer-events:none;
+}
+.select-custom-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;min-width:9.5rem;max-width:100%;
+  padding:7px 10px;
+  background:var(--superficie);color:var(--text-primary);
+  font:500 13px/1.3 var(--font);text-align:left;
+  cursor:pointer;white-space:nowrap;
+  transition:background-color .15s,box-shadow .15s;
+}
+.select-custom-trigger > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.select-custom-trigger:hover:not(:disabled){background:var(--acento-suave)}
+.select-custom-trigger.is-placeholder > span{color:var(--texto-3)}
+.select-custom-trigger:disabled{opacity:.55;cursor:not-allowed}
+.select-custom-arrow{width:14px;height:14px;flex-shrink:0;color:var(--acento-texto);transition:transform .2s ease}
+.select-custom.is-open .select-custom-arrow{transform:rotate(180deg)}
+
+/* Dentro de un formulario en columna, el campo ocupa todo el ancho */
+.suc__campo .select-custom,
+.ficha-admin__campo .select-custom,
+.modal-backdrop label .select-custom{display:block;width:100%}
+
+/* Ficha de inventario en modo "ver": el campo se lee como texto, igual que los inputs */
+.ficha-admin[data-modo="ver"] .select-custom-trigger{
+  padding:0;border-color:transparent;background:transparent;box-shadow:none;opacity:1;cursor:default;
+  font-size:15px;font-weight:600;color:var(--texto);
+}
+.ficha-admin[data-modo="ver"] .select-custom-arrow{display:none}
+
+.select-custom-panel{
+  position:fixed;z-index:9999;
+  max-height:300px;max-width:min(360px,calc(100vw - 16px));overflow-y:auto;
+  padding:6px;
+  background:var(--superficie);
+  opacity:0;visibility:hidden;transform:translateY(-6px);
+  transition:opacity .15s ease,transform .15s ease,visibility .15s;
+}
+.select-custom-panel.is-open{opacity:1;visibility:visible;transform:none}
+.select-custom-option{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:8px;
+  font:13px/1.3 var(--font);color:var(--texto);
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+.select-custom-option > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.select-custom-option.is-focused{background:var(--acento-suave);color:var(--acento-texto)}
+.select-custom-option.is-selected{background:var(--acento-suave-2);color:var(--acento-texto);font-weight:600}
+/* Palomita en la elegida: máscara con currentColor, sigue al tema claro/oscuro */
+.select-custom-option.is-selected::after{
+  content:'';width:14px;height:14px;flex-shrink:0;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.select-custom-option.is-disabled{color:var(--texto-4);font-style:italic;cursor:not-allowed}
+.select-custom-search{padding:2px 2px 8px;margin-bottom:6px;border-bottom:1px solid var(--superficie-3)}
+.select-custom-search-input{
+  width:100%;padding:7px 10px;
+  border:1.5px solid var(--borde);border-radius:8px;
+  background:var(--superficie-2);color:var(--texto);font:13px var(--font);
+}
+.select-custom-search-input:focus{outline:none;border-color:var(--acento);background:var(--superficie)}
+@media (prefers-reduced-motion:reduce){
+  .select-custom-panel,.select-custom-arrow,.select-custom-trigger{transition:none}
+}
+
+/* ── Inventario global: catálogo de productos ── */
+.cat-prod{display:flex;align-items:center;gap:10px;min-width:0}
+.cat-prod__img{
+  width:40px;height:40px;flex-shrink:0;object-fit:cover;
+  display:grid;place-items:center;
+  border:1.5px solid var(--borde-fuerte);border-radius:8px;background:var(--superficie-2);
+  font-family:var(--fuente-titulo);font-size:13px;font-weight:800;color:var(--acento-texto);
+}
+.cat-prod__txt{min-width:0}
+.cat-prod__txt b{display:block;font-weight:600}
+.cat-prod__txt small{display:block;max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted)}
+.cat-num,.table th.cat-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 7 columnas: en pantallas angostas la tabla se desliza de lado (.table-wrap) en vez de apretarse */
+#tblInventario{min-width:900px;table-layout:auto}   /* .table es "fixed" (columnas iguales); aquí cada columna mide lo que su contenido */
+#tblInventario .cat-prod{min-width:280px}   /* en una celda de tabla min-width solo funciona sobre el contenido */
+#tblInventario td{white-space:nowrap}
+#tblInventario td:first-child{white-space:normal}
