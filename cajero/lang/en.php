@@ -60,6 +60,26 @@ return [
     'categoria.Electronica' => 'Electronics',
     'categoria.Hogar' => 'Home',
     'categoria.Ropa' => 'Clothing',
+    // catálogo de abarrotes (sql/022)
+    'categoria.Abarrotes básicos' => 'Pantry staples',
+    'categoria.Aceites y condimentos' => 'Oils and condiments',
+    'categoria.Agua y jugos' => 'Water and juices',
+    'categoria.Bebés' => 'Baby',
+    'categoria.Botanas' => 'Snacks',
+    'categoria.Café, té y bebidas en polvo' => 'Coffee, tea and drink mixes',
+    'categoria.Cereales' => 'Cereals',
+    'categoria.Desechables' => 'Disposables',
+    'categoria.Dulces y chocolates' => 'Candy and chocolate',
+    'categoria.Enlatados y conservas' => 'Canned goods',
+    'categoria.Galletas y pan' => 'Cookies and bread',
+    'categoria.Granel' => 'Bulk',
+    'categoria.Higiene personal' => 'Personal hygiene',
+    'categoria.Limpieza del hogar' => 'Household cleaning',
+    'categoria.Lácteos y huevo' => 'Dairy and eggs',
+    'categoria.Mascotas' => 'Pets',
+    'categoria.Pastas y sopas' => 'Pasta and soups',
+    'categoria.Refrescos' => 'Soft drinks',
+    'categoria.Salchichonería' => 'Deli meats',
 
     // existencias
     'stock.quedan' => '{n} left',
@@ -359,7 +379,6 @@ return [
     'ticket.aviso' => 'Read our privacy notice at:',
 
     // receipt printer (cajero/impresora.js)
-    'impresora.boton' => 'Printer',
     'impresora.titulo' => 'Receipt printer',
     'impresora.local' => 'Saved on this computer only.',
     'impresora.modo' => 'How to print',
@@ -390,7 +409,7 @@ return [
     'impresora.prueba_listo' => 'If the ruler and the accents look complete, you are all set.',
     'impresora.fallo' => 'Could not print directly: {motivo} Opening the print dialog.',
     'impresora.error_sin_soporte' => 'This browser cannot connect straight to the printer. Open the register in Chrome or Edge.',
-    'impresora.error_sin_elegir' => 'No printer connected yet. Go to Printer › Connect printer.',
+    'impresora.error_sin_elegir' => 'No printer connected yet. Go to your profile menu › Receipt printer › Connect printer.',
     'impresora.error_cancelado' => 'No printer was chosen.',
     'impresora.error_usb_ocupada' => 'Another program is using the printer (usually the system driver). Remove it from the system printers or use the print dialog.',
     'impresora.error_usb_sin_salida' => 'That USB device does not look like a printer.',

@@ -563,6 +563,13 @@ function menuPerfil(?PDO $pdo, int $idUsuario, array $opciones): string
                         <?php endforeach; ?>
                     </span>
                 </form>
+                <?php // Renglones propios del panel (la caja pone "Impresora de tickets") ?>
+                <?php foreach ($opciones['extras'] ?? [] as $extra): ?>
+                    <button type="button" class="perfil-item" data-perfil-extra onclick="<?= perfilE($extra['onclick']) ?>">
+                        <?= $extra['icono'] ?? '' ?>
+                        <span<?= isset($extra['i18n']) ? ' data-i18n="' . perfilE($extra['i18n']) . '"' : '' ?>><?= perfilE($extra['texto']) ?></span>
+                    </button>
+                <?php endforeach; ?>
             </div>
 
             <div class="perfil-lista perfil-lista--salir">

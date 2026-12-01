@@ -212,7 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
    Datos del producto (solo si está en el inventario de la sucursal)
    ============================================================ */
 $stmt = $pdo->prepare("
-    SELECT p.id_producto, p.codigo, p.nombre, p.descripcion, p.imagen, p.precio AS precio_catalogo,
+    SELECT p.id_producto, p.codigo, " . columnaCodigoBarras($pdo) . " AS codigo_barras, p.nombre, p.descripcion, p.imagen, p.precio AS precio_catalogo,
            p.estado AS estado_producto, c.nombre_categoria,
            i.cantidad_disponible, i.precio_venta, " . ($hayCosto ? 'i.costo' : 'NULL') . " AS costo
     FROM Inventario_Sucursal i
@@ -305,6 +305,13 @@ require __DIR__ . '/header.php';
         <h1><?= e($producto['nombre']) ?></h1>
         <p class="ficha-meta">
             <?= e($producto['codigo']) ?> · <?= e(tValor('categoria', $producto['nombre_categoria'], t('comun.sin_categoria'))) ?>
+            <?php // Del catálogo: el gerente lo ve pero no lo edita ?>
+            <?php if (!empty($producto['codigo_barras'])): ?>
+                <span class="ficha-barras" title="<?= e(t('prod.codigo_barras')) ?>">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/></svg>
+                    <span class="sr-only"><?= e(t('prod.codigo_barras')) ?>:</span> <?= e($producto['codigo_barras']) ?>
+                </span>
+            <?php endif; ?>
             <?php if ($producto['estado_producto'] !== 'Activo'): ?>
                 <span class="badge badge-danger" title="<?= e(t('exist.no_se_vende_ayuda')) ?>"><?= e(t('exist.no_se_vende')) ?></span>
             <?php endif; ?>

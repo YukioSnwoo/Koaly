@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../admin/catalogo_comun.php';
 
 /** Por debajo de este stock el producto cuenta como "bajo stock". */
 const STOCK_UMBRAL_BAJO = 10;

@@ -560,6 +560,7 @@
 }
 .ficha-info h1 { font-size: 1.4rem; color: var(--texto); line-height: 1.25; }
 .ficha-meta { color: var(--texto-3); font-size: 0.9rem; margin: 0.25rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ficha-barras { display: inline-flex; align-items: center; gap: 0.3rem; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .ficha-descripcion { color: var(--texto-2); font-size: 0.9rem; margin-bottom: 0.75rem; }
 .ficha-datos {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));

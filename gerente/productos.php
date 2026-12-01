@@ -245,8 +245,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $categorias = $pdo->query("SELECT id_categoria, nombre_categoria FROM Categorias ORDER BY nombre_categoria")->fetchAll();
 
 $stmt = $pdo->prepare("
-    SELECT p.id_producto, p.codigo, p.nombre, p.descripcion, p.imagen, p.precio, p.estado,
-           p.id_categoria, c.nombre_categoria,
+    SELECT p.id_producto, p.codigo, " . columnaCodigoBarras($pdo) . " AS codigo_barras, p.nombre, p.descripcion,
+           p.imagen, p.precio, p.estado, p.id_categoria, c.nombre_categoria,
            i.cantidad_disponible, i.precio_venta,
            (i.id_producto IS NOT NULL) AS en_inventario
     FROM Productos p
@@ -304,12 +304,14 @@ $badgeEstadoProducto = [
 ];
 
 // Grupo de cada producto (pestañas): en la sucursal, por agregar o no disponible.
-// Los KPIs solo cuentan lo que hay en la sucursal.
+// Los KPIs solo cuentan lo que hay en la sucursal. Un descontinuado va a "No disponibles"
+// aunque le queden piezas: ya no se vende (p. ej. el catálogo de prueba, sql/022).
 $conteos = ['con' => 0, 'agregar' => 0, 'no' => 0, 'todos' => count($productos)];
 $totalBajo = $totalAgotado = 0;
 $valorInventario = 0.0;
 foreach ($productos as &$p) {
-    $p['grupo'] = $p['en_inventario'] ? 'con' : ($p['estado'] === 'Activo' ? 'agregar' : 'no');
+    $p['grupo'] = $p['estado'] === 'Descontinuado' ? 'no'
+        : ($p['en_inventario'] ? 'con' : ($p['estado'] === 'Activo' ? 'agregar' : 'no'));
     $conteos[$p['grupo']]++;
     if ($p['grupo'] === 'con') {
         $stock = (int) $p['cantidad_disponible'];
@@ -491,7 +493,7 @@ require __DIR__ . '/header.php';
                 $estado    = (string) $p['estado'];
                 $categoria = tValor('categoria', $p['nombre_categoria'], t('comun.sin_categoria'));
                 $atributos = 'data-grupo="' . $p['grupo'] . '" data-categoria="' . (int) $p['id_categoria'] . '"'
-                    . ' data-nombre="' . e(mb_strtolower($p['nombre'] . ' ' . $p['codigo'] . ' ' . ($p['descripcion'] ?? ''))) . '"'
+                    . ' data-nombre="' . e(mb_strtolower($p['nombre'] . ' ' . $p['codigo'] . ' ' . ($p['codigo_barras'] ?? '') . ' ' . ($p['descripcion'] ?? ''))) . '"'
                     . ' data-precio="' . (float) ($p['grupo'] === 'con' ? $p['precio_venta'] : $p['precio']) . '"';
             ?>
             <?php if ($p['grupo'] === 'con'): ?>
@@ -513,7 +515,7 @@ require __DIR__ . '/header.php';
                     </div>
                     <div class="producto-card-cuerpo">
                         <span class="producto-card-nombre"><?= e($p['nombre']) ?></span>
-                        <span class="producto-card-meta"><?= e($p['codigo']) ?> · <?= e($categoria) ?></span>
+                        <span class="producto-card-meta"><?= e($p['codigo']) ?><?= !empty($p['codigo_barras']) ? ' · ' . e($p['codigo_barras']) : '' ?> · <?= e($categoria) ?></span>
                         <div class="producto-card-pie">
                             <strong><?= $precio > 0 ? dinero($precio) : e(t('exist.sin_precio')) ?></strong>
                             <?php if ($noSeVende): ?>
@@ -541,7 +543,7 @@ require __DIR__ . '/header.php';
                     </div>
                     <div class="producto-card-cuerpo">
                         <h3 class="producto-card-nombre"><?= e($p['nombre']) ?></h3>
-                        <span class="producto-card-meta"><?= e($p['codigo']) ?> · <?= e($categoria) ?></span>
+                        <span class="producto-card-meta"><?= e($p['codigo']) ?><?= !empty($p['codigo_barras']) ? ' · ' . e($p['codigo_barras']) : '' ?> · <?= e($categoria) ?></span>
                         <?php if (!empty($p['descripcion'])): ?>
                             <p class="catalogo-card-desc"><?= e($p['descripcion']) ?></p>
                         <?php endif; ?>

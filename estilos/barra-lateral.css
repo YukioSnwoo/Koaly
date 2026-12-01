@@ -93,7 +93,24 @@
     pointer-events: none;
     transition: transform 0.4s var(--resorte), height 0.3s ease;
 }
-.sidebar-nav.sin-animacion .sidebar-indicador { transition: none; }
+.sidebar-nav:not(.lista) .sidebar-indicador { visibility: hidden; }
+
+/* Hasta que el JS coloque el indicador (carga al final de la página), la página
+   activa se pinta sola igual que con él: así el primer cuadro de cada página ya
+   se ve bien y el bloque no aparece arriba para luego saltar. */
+.sidebar-nav:not(.lista) .sidebar-link.active {
+    background: var(--acento);
+    box-shadow: inset 0 0 0 2px var(--tinta), var(--sombra-tactil);
+    color: #fff;
+}
+.sidebar-nav:not(.lista) .sidebar-link.active img.sidebar-icon { filter: invert(1); }
+
+/* Al cargar, al volver con «Atrás» o al cerrar el cajón para cambiar de página:
+   todo queda en su lugar sin animar (el JS pone la clase un par de cuadros). */
+.barra-sin-animacion .sidebar,
+.barra-sin-animacion .sidebar *,
+.barra-sin-animacion .sidebar-fondo,
+.barra-sin-animacion .sidebar-toggle line { transition: none !important; }
 
 .sidebar-link {
     position: relative;
@@ -107,6 +124,7 @@
     color: var(--texto-2);
     text-decoration: none;
     font-weight: 500;
+    -webkit-tap-highlight-color: transparent; /* sin el recuadro gris al tocar en celular */
     transition: color 0.2s ease;
 }
 .sidebar-link.active { color: var(--acento-texto); font-weight: 600; }
@@ -151,6 +169,7 @@ img.sidebar-icon {
     font-size: 0.88rem;
     font-weight: 500;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     transition: background 0.15s, color 0.15s;
 }
 .sidebar-contraer:hover { background: var(--acento-suave); color: var(--acento-texto); }
@@ -270,6 +289,7 @@ img.sidebar-icon {
 }
 
 /* ☰ → ✕: las tres líneas del SVG giran sobre su centro */
+.sidebar-toggle { -webkit-tap-highlight-color: transparent; }
 .sidebar-toggle line {
     transform-box: fill-box;
     transform-origin: center;

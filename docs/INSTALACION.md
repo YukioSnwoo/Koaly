@@ -171,7 +171,7 @@ Deja el sitio encendido en Hostinger pero sin que nadie pueda entrar: cualquier 
 
 ## Impresora de tickets
 
-La caja imprime el ticket de venta, el arqueo, el retiro y el corte. Se configura en cada computadora, con el botón **Impresora** del encabezado de la caja. La configuración se guarda en esa computadora, no en la cuenta del cajero.
+La caja imprime el ticket de venta, el arqueo, el retiro y el corte. Se configura en cada computadora, desde el **menú de perfil** de la caja (arriba a la derecha) → **Impresora de tickets**. La configuración se guarda en esa computadora, no en la cuenta del cajero.
 
 | Cómo imprimir | Navegador | Qué hace falta |
 | :-- | :-- | :-- |
@@ -206,7 +206,7 @@ Safari no deja que una página web hable con USB ni con Bluetooth, ni que una p�
    - Lo deja arrancando solo al iniciar sesión.
 
    Al terminar muestra algo como `{"ok": true, "puerto": "USB POS-58"}` (o `"/dev/cu.POS58C7"` por Bluetooth).
-3. **En la caja (Safari):** *Impresora → Programa Koaly Impresora (Mac, sirve en Safari)*, ancho del papel, *Revisar conexión* e *Imprimir prueba*.
+3. **En la caja (Safari):** menú de perfil → *Impresora de tickets* → *Programa Koaly Impresora (Mac, sirve en Safari)*, ancho del papel, *Revisar conexión* e *Imprimir prueba*.
 
 Detalles:
 - Busca sola la impresora: primero por USB y luego entre los puertos Bluetooth (`/dev/cu.*`). En los dos casos, solo las que tienen nombre de térmica (POS, Printer, MTP, PT-210…); a una impresora de tinta nunca le manda el ticket. Para fijar una, edita `~/Library/Application Support/KoalyImpresora/config.json`: `usb` con la dirección que lista `/usr/libexec/cups/backend/usb` (por ejemplo `"usb://Printer/POS-58?serial=…"`), o `puerto_serie` (por ejemplo `"/dev/cu.POS58C7"`). Los cambios aplican desde el siguiente ticket.
@@ -222,6 +222,12 @@ Detalles:
 - [`sql/esquema.sql`](../sql/esquema.sql) crea la base desde cero, sin datos. Ya incluye las migraciones 001 a 013 y el costo de la 015.
 - Cada cambio a una base que ya existe va en una migración numerada (`sql/001_…`, `sql/002_…`) que se corre en orden desde phpMyAdmin.
 - Corre la migración nueva **antes** de subir el código que la usa.
+- **Catálogo de abarrotes.** [`sql/021_codigo_barras.sql`](../sql/021_codigo_barras.sql) separa la clave interna (`codigo`, el SKU `ABR-0001`) del código de barras del empaque (`codigo_barras`) y agrega la unidad de venta. Después, [`sql/022_catalogo_abarrotes.sql`](../sql/022_catalogo_abarrotes.sql) reemplaza el catálogo de prueba por 249 productos de abarrotes de México:
+  - Los productos anteriores pasan a *Descontinuado*. No se borran, porque las ventas viejas los usan.
+  - Cada sucursal activa recibe precio, costo y existencias inventadas, que el gerente corrige después.
+  - Los 35 productos que se venden por kilo quedan como *Próximamente* hasta que exista la venta a granel.
+  - 111 productos traen foto: el producto recortado sobre fondo blanco, en PNG. Salen de [Open Food Facts](https://world.openfoodfacts.org/), buscados por código de barras y revisados a mano, con licencia CC BY-SA; los créditos están en [`Imagenes/productos/CREDITOS.md`](../Imagenes/productos/CREDITOS.md). El fondo se quita con [`sql/catalogo/recortar_productos.swift`](../sql/catalogo/recortar_productos.swift), que usa el recorte de sujeto de macOS. Los demás productos salen con el ícono de producto. Hay que subir la carpeta `Imagenes/productos/` al servidor.
+  - El `022` lo genera [`sql/catalogo/generar_catalogo.py`](../sql/catalogo/generar_catalogo.py) a partir de [`sql/catalogo/abarrotes.csv`](../sql/catalogo/abarrotes.csv): para cambiar el catálogo, edita el CSV y vuelve a correr `python3 sql/catalogo/generar_catalogo.py`. Antes de generar, revisa el dígito de control de cada código de barras y que ninguno se repita.
 - Los volcados completos traen datos personales, por eso se guardan fuera de git (`sql/respaldos/` está en `.gitignore`).
 
 ---

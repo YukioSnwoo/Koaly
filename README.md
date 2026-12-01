@@ -86,7 +86,8 @@ Cada venta descuenta el inventario de la sucursal en el momento, queda ligada al
 
 ### Punto de venta
 - Catálogo por categorías con imagen y existencias a la vista ("Quedan 3", "Agotado").
-- Buscador por nombre o clave, compatible con lector de código de barras.
+- Buscador por nombre, clave o código de barras (EAN-13 / EAN-8), compatible con lector de código de barras.
+- Catálogo de 249 productos de abarrotes de México con sus códigos de barras reales ([`sql/022`](sql/022_catalogo_abarrotes.sql)).
 - Cobro en efectivo con cálculo de cambio, con tarjeta o combinado, con el IVA desglosado.
 - Revisión de existencias antes de cobrar y descuento automático del inventario al confirmar la venta.
 - Tickets de venta, arqueo, retiro parcial y corte. Se imprimen con la ventana del navegador o **directo a una térmica** de 58 u 80 mm por USB o Bluetooth, sin driver. En Mac con Safari se usa el programa Koaly Impresora.
@@ -162,7 +163,7 @@ No hay registro abierto: cada cuenta la crea alguien de un rol superior.
 
 La primera vez que entras eliges tu propia contraseña.
 
-Para la caja basta una computadora con un navegador actualizado (Chrome, Safari, Firefox, Brave u Opera). La pantalla del cliente necesita un segundo monitor conectado a la misma computadora, y los tickets salen por la impresora configurada en el navegador o directo a una térmica (botón **Impresora** de la caja).
+Para la caja basta una computadora con un navegador actualizado (Chrome, Safari, Firefox, Brave u Opera). La pantalla del cliente necesita un segundo monitor conectado a la misma computadora, y los tickets salen por la impresora configurada en el navegador o directo a una térmica (menú de perfil → **Impresora de tickets**).
 
 > [!NOTE]
 > ¿Quieres probar Koaly? Pide una cuenta de demostración a cualquier integrante del [equipo](#-equipo).
@@ -171,7 +172,7 @@ Para la caja basta una computadora con un navegador actualizado (Chrome, Safari,
 > Para correr Koaly en tu computadora o instalarlo en tu propio hosting, sigue la **[guía de instalación](docs/INSTALACION.md)**.
 
 > [!IMPORTANT]
-> **Instalación extra para la impresora térmica en Mac con Safari.** Safari no puede hablar directo con una impresora USB o Bluetooth. En la Mac de la caja conecta la térmica por cable USB (o Bluetooth) y corre una vez `bash impresora-mac/instalar.sh`. Luego, en la caja, elige *Impresora → Programa Koaly Impresora*. Los pasos completos están en la [guía de instalación](docs/INSTALACION.md#impresora-de-tickets). En Chrome o Edge no hace falta instalar nada.
+> **Instalación extra para la impresora térmica en Mac con Safari.** Safari no puede hablar directo con una impresora USB o Bluetooth. En la Mac de la caja conecta la térmica por cable USB (o Bluetooth) y corre una vez `bash impresora-mac/instalar.sh`. Luego, en la caja, abre el menú de perfil → *Impresora de tickets* y elige *Programa Koaly Impresora*. Los pasos completos están en la [guía de instalación](docs/INSTALACION.md#impresora-de-tickets). En Chrome o Edge no hace falta instalar nada.
 
 ---
 
@@ -432,7 +433,7 @@ Koaly/
 ├── privacidad/            Aviso de privacidad y constancias de aceptación
 ├── estilos/               Estilo común (colores, fuentes, modo oscuro) y barra lateral
 ├── Imagenes/              Mascota, íconos y billetes y monedas del arqueo
-├── sql/                   Esquema de la base y migraciones numeradas
+├── sql/                   Esquema de la base, migraciones numeradas y el catálogo de abarrotes (sql/catalogo/)
 └── docs/                 Guía de instalación y capturas de este README
 ```
 
@@ -471,7 +472,7 @@ erDiagram
 ```
 
 - [`sql/esquema.sql`](sql/esquema.sql) crea la base vacía, sin datos (incluye las migraciones 001 a 013 y el costo de la 015).
-- Los cambios a una base que ya existe van en migraciones numeradas (`sql/001_…` a `sql/016_…`) que se corren en orden desde phpMyAdmin. Los pasos están en la [guía de instalación](docs/INSTALACION.md#cambios-a-la-base-de-datos).
+- Los cambios a una base que ya existe van en migraciones numeradas (`sql/001_…` a `sql/022_…`) que se corren en orden desde phpMyAdmin. Los pasos están en la [guía de instalación](docs/INSTALACION.md#cambios-a-la-base-de-datos).
 - Los volcados completos traen datos personales, por eso se guardan fuera de git (`sql/respaldos/` está en `.gitignore`).
 
 ---

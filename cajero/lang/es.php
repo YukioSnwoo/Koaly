@@ -61,6 +61,26 @@ return [
     'categoria.Electronica' => 'Electrónica',
     'categoria.Hogar' => 'Hogar',
     'categoria.Ropa' => 'Ropa',
+    // catálogo de abarrotes (sql/022)
+    'categoria.Abarrotes básicos' => 'Abarrotes básicos',
+    'categoria.Aceites y condimentos' => 'Aceites y condimentos',
+    'categoria.Agua y jugos' => 'Agua y jugos',
+    'categoria.Bebés' => 'Bebés',
+    'categoria.Botanas' => 'Botanas',
+    'categoria.Café, té y bebidas en polvo' => 'Café, té y bebidas en polvo',
+    'categoria.Cereales' => 'Cereales',
+    'categoria.Desechables' => 'Desechables',
+    'categoria.Dulces y chocolates' => 'Dulces y chocolates',
+    'categoria.Enlatados y conservas' => 'Enlatados y conservas',
+    'categoria.Galletas y pan' => 'Galletas y pan',
+    'categoria.Granel' => 'Granel',
+    'categoria.Higiene personal' => 'Higiene personal',
+    'categoria.Limpieza del hogar' => 'Limpieza del hogar',
+    'categoria.Lácteos y huevo' => 'Lácteos y huevo',
+    'categoria.Mascotas' => 'Mascotas',
+    'categoria.Pastas y sopas' => 'Pastas y sopas',
+    'categoria.Refrescos' => 'Refrescos',
+    'categoria.Salchichonería' => 'Salchichonería',
 
     // existencias
     'stock.quedan' => 'Quedan {n}',
@@ -360,7 +380,6 @@ return [
     'ticket.aviso' => 'Consulta nuestro aviso de privacidad en:',
 
     // impresora de tickets (cajero/impresora.js)
-    'impresora.boton' => 'Impresora',
     'impresora.titulo' => 'Impresora de tickets',
     'impresora.local' => 'Se guarda solo en esta computadora.',
     'impresora.modo' => 'Cómo imprimir',
@@ -391,7 +410,7 @@ return [
     'impresora.prueba_listo' => 'Si la regla y los acentos se ven completos, ya quedó.',
     'impresora.fallo' => 'No se pudo imprimir directo: {motivo} Se abre la ventana de impresión.',
     'impresora.error_sin_soporte' => 'Este navegador no puede conectarse directo a la impresora. Abre la caja en Chrome o Edge.',
-    'impresora.error_sin_elegir' => 'Todavía no hay impresora conectada. Ve a Impresora › Conectar impresora.',
+    'impresora.error_sin_elegir' => 'Todavía no hay impresora conectada. Ve a tu menú de perfil › Impresora de tickets › Conectar impresora.',
     'impresora.error_cancelado' => 'No se eligió ninguna impresora.',
     'impresora.error_usb_ocupada' => 'Otro programa está usando la impresora (normalmente el driver del sistema). Quítala de las impresoras del sistema o usa la ventana de impresión.',
     'impresora.error_usb_sin_salida' => 'Ese dispositivo USB no parece una impresora.',

@@ -4,6 +4,8 @@
  * Lo usan registrar_venta.php y los endpoints turno_*.php.
  */
 
+require_once __DIR__ . '/../../admin/catalogo_comun.php';
+
 /** No se puede vender: el cajero no tiene caja asignada o su caja está cerrada. */
 class CajaCerradaException extends DomainException
 {

@@ -9,6 +9,8 @@ if ($esAjax) {
     }
     require_once __DIR__ . '/database.php';
     require_once __DIR__ . '/i18n.php';
+    date_default_timezone_set('America/Mexico_City');
+    $pdo->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
 } else {
     ob_start();
     require 'header.php';
@@ -17,7 +19,7 @@ if ($esAjax) {
     require_once __DIR__ . '/solicitudes_comun.php';
 }
 
-$vista = ($_GET['vista'] ?? '') === 'solicitudes' ? 'solicitudes' : 'existencias';
+$vista = ($_GET['vista'] ?? '') === 'solicitudes' ? 'solicitudes' : 'catalogo';
 $error = '';
 $exito = '';
 $reabrir = null; // tras un error: reabre el modal con lo que el admin había escrito
@@ -153,81 +155,124 @@ if (!$esAjax && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Filtros
+// Filtros. $fSucursal solo lo usa la bandeja de solicitudes: el catálogo no depende de sucursales.
 $fSucursal = $_GET['sucursal'] ?? '';
 $fCategoria = $_GET['categoria'] ?? '';
-$fBuscar = $_GET['buscar'] ?? '';
+$fBuscar = trim($_GET['buscar'] ?? '');
+const ESTADOS_PRODUCTO = [
+    'Activo'        => 'badge--success',
+    'Proximamente'  => 'badge--warning',
+    'Descontinuado' => 'badge--danger',
+];
+$fEstadoProducto = isset(ESTADOS_PRODUCTO[$_GET['estado_producto'] ?? '']) ? $_GET['estado_producto'] : '';
 
-function obtenerInventario(PDO $pdo, string $fSucursal, string $fCategoria, string $fBuscar): array
+// Catálogo de la empresa: todos los productos que una sucursal puede manejar (tabla Productos).
+// Lo que cada sucursal tiene y cuánto, lo ve su gerente; aquí no se mezcla.
+function obtenerCatalogo(PDO $pdo, string $fCategoria, string $fEstado, string $fBuscar): array
 {
     $sql = "
-        SELECT p.nombre AS producto, p.estado AS estado_producto, c.nombre_categoria AS categoria,
-               s.nombre AS sucursal, ip.cantidad_disponible,
-               CASE WHEN ip.cantidad_disponible <= 5 THEN 'Bajo stock' ELSE 'Suficiente' END AS estado
-        FROM Inventario_Sucursal ip
-        INNER JOIN Productos p ON p.id_producto = ip.id_producto
-        INNER JOIN Categorias c ON c.id_categoria = p.id_categoria
-        INNER JOIN Sucursales s ON s.id_sucursal = ip.id_sucursal
+        SELECT p.id_producto, p.codigo, p.nombre AS producto, p.descripcion, p.imagen, p.precio, p.estado,
+               p.creado_en, c.nombre_categoria AS categoria,
+               COUNT(ip.id_sucursal) AS num_sucursales,
+               MIN(ip.precio_venta) AS precio_min, MAX(ip.precio_venta) AS precio_max
+        FROM Productos p
+        LEFT JOIN Categorias c ON c.id_categoria = p.id_categoria
+        -- Solo para contar en qué sucursales se vende: el catálogo no muestra existencias
+        LEFT JOIN Inventario_Sucursal ip ON ip.id_producto = p.id_producto
         WHERE 1=1
     ";
     $params = [];
 
-    if ($fSucursal !== '') {
-        $sql .= " AND ip.id_sucursal = ?";
-        $params[] = $fSucursal;
-    }
     if ($fCategoria !== '') {
         $sql .= " AND p.id_categoria = ?";
         $params[] = $fCategoria;
     }
+    if ($fEstado !== '') {
+        $sql .= " AND p.estado = ?";
+        $params[] = $fEstado;
+    }
     if ($fBuscar !== '') {
-        $sql .= " AND p.nombre LIKE ?";
-        $params[] = "%$fBuscar%";
+        $sql .= " AND (p.nombre LIKE ? OR p.codigo LIKE ?)";
+        $like = '%' . addcslashes($fBuscar, '%_\\') . '%';
+        array_push($params, $like, $like);
     }
 
-    $sql .= " ORDER BY p.nombre, s.nombre";
+    $sql .= " GROUP BY p.id_producto ORDER BY p.nombre";
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll();
 }
 
-function renderFilasInventario(array $productos): string
+/** "$15.00" o, si las sucursales lo venden a precios distintos, "$15.00 – $18.00". */
+function rangoPrecio(?string $min, ?string $max): string
+{
+    $fmt = fn($v) => '$' . number_format((float) $v, 2, '.', ',');
+    return (float) $min === (float) $max ? $fmt($min) : $fmt($min) . ' – ' . $fmt($max);
+}
+
+function renderFilasCatalogo(array $productos, int $totalSucursales): string
 {
     if (empty($productos)) {
-        return '<tr><td colspan="5" style="color:var(--text-muted);text-align:center">' . e(t('inv.vacio')) . '</td></tr>';
+        return '<tr><td colspan="7" style="color:var(--text-muted);text-align:center">' . e(t('inv.vacio')) . '</td></tr>';
     }
 
     $html = '';
     foreach ($productos as $p) {
-        $estadoBadge = $p['estado'] === 'Bajo stock'
-            ? '<span class="badge badge--danger">' . e(t('inv.bajo_stock')) . '</span>'
-            : '<span class="badge badge--success">' . e(t('inv.suficiente')) . '</span>';
-        $estiloCantidad = $p['cantidad_disponible'] <= 5 ? 'color:var(--text-danger);font-weight:500' : '';
+        $badge = ESTADOS_PRODUCTO[$p['estado']] ?? 'badge--muted';
+
+        // Miniatura, o las iniciales del producto si no tiene imagen
+        if (!empty($p['imagen'])) {
+            $miniatura = '<img class="cat-prod__img" src="../' . e($p['imagen']) . '" alt="" loading="lazy">';
+        } else {
+            $ini = '';
+            foreach (array_slice(preg_split('/\s+/', trim($p['producto'])), 0, 2) as $palabra) {
+                $ini .= mb_strtoupper(mb_substr($palabra, 0, 1));
+            }
+            $miniatura = '<span class="cat-prod__img" aria-hidden="true">' . e($ini ?: '?') . '</span>';
+        }
+        $detalle = e($p['codigo']) . ($p['descripcion'] ? ' · ' . e($p['descripcion']) : '');
+
+        $num = (int) $p['num_sucursales'];
+        $sucursales = $num > 0
+            ? e(t('inv.n_de_sucursales', ['n' => $num, 'total' => $totalSucursales]))
+            : '<span style="color:var(--text-muted)">' . e(t('inv.en_ninguna')) . '</span>';
+        $precioTiendas = $num > 0
+            ? rangoPrecio($p['precio_min'], $p['precio_max'])
+            : '<span style="color:var(--text-muted)">—</span>';
 
         $html .= '<tr>'
-            . '<td>' . htmlspecialchars($p['producto'])
-            . ($p['estado_producto'] === 'Descontinuado' ? ' <span class="badge badge--danger">' . e(t('inv.descontinuado')) . '</span>' : '')
-            . '</td>'
-            . '<td style="color:var(--text-secondary)">' . e(tValor('categoria', $p['categoria'])) . '</td>'
-            . '<td style="color:var(--text-secondary)">' . htmlspecialchars($p['sucursal']) . '</td>'
-            . '<td style="text-align:right;' . $estiloCantidad . '">' . (int) $p['cantidad_disponible'] . '</td>'
-            . '<td>' . $estadoBadge . '</td>'
+            . '<td><div class="cat-prod">' . $miniatura
+            . '<div class="cat-prod__txt"><b>' . e($p['producto']) . '</b>'
+            . '<small title="' . e($p['descripcion'] ?? '') . '">' . $detalle . '</small></div></div></td>'
+            . '<td style="color:var(--text-secondary)">' . e(tValor('categoria', $p['categoria'], t('comun.sin_categoria'))) . '</td>'
+            . '<td class="cat-num">$' . number_format((float) $p['precio'], 2, '.', ',') . '</td>'
+            . '<td class="cat-num">' . $precioTiendas . '</td>'
+            . '<td>' . $sucursales . '</td>'
+            . '<td style="color:var(--text-secondary);white-space:nowrap">' . ($p['creado_en'] ? e(fecha((string) $p['creado_en'], false)) : '—') . '</td>'
+            . '<td><span class="badge ' . $badge . '">' . e(tValor('estado_producto', $p['estado'])) . '</span></td>'
             . '</tr>';
     }
 
     return $html;
 }
 
-$productos = obtenerInventario($pdo, $fSucursal, $fCategoria, $fBuscar);
+$productos = obtenerCatalogo($pdo, $fCategoria, $fEstadoProducto, $fBuscar);
+$totalSucursales = (int) $pdo->query("SELECT COUNT(*) FROM Sucursales")->fetchColumn();
 
 if ($esAjax) {
     header('Content-Type: text/html; charset=utf-8');
-    echo renderFilasInventario($productos);
+    echo renderFilasCatalogo($productos, $totalSucursales);
     exit;
 }
 
 // Listados para filtros
-$sucursales = $pdo->query("SELECT id_sucursal, nombre FROM Sucursales WHERE estado = 'Activa' ORDER BY nombre")->fetchAll();
+// Todas las sucursales, no solo las activas: una inactiva (p. ej. sin gerente) conserva su
+// inventario y sus solicitudes, que se listan en "Todas" y también deben poder filtrarse.
+$sucursales = $pdo->query("SELECT id_sucursal, nombre, estado FROM Sucursales ORDER BY estado <> 'Activa', nombre")->fetchAll();
+foreach ($sucursales as &$s) {
+    $s['etiqueta'] = $s['estado'] === 'Activa' ? $s['nombre'] : $s['nombre'] . ' (' . t('estado_sucursal.Inactiva') . ')';
+}
+unset($s);
 $categorias = $pdo->query("SELECT id_categoria, nombre_categoria FROM Categorias ORDER BY nombre_categoria")->fetchAll();
 
 // Solicitudes que esperan al admin. El botón "Solicitudes" se pinta según cuántas hay:
@@ -312,7 +357,7 @@ if ($vista === 'solicitudes') {
 <div class="page-header">
     <div>
         <h1><?= e(t('nav.inventario')) ?></h1>
-        <?php if ($vista === 'existencias'): ?>
+        <?php if ($vista === 'catalogo'): ?>
             <p><?= e(t('inv.subtitulo')) ?> <span id="inventarioActualizado" style="color:var(--text-muted);font-size:.85em"></span></p>
         <?php else: ?>
             <p><?= e(t('inv.subtitulo_solicitudes')) ?></p>
@@ -321,8 +366,8 @@ if ($vista === 'solicitudes') {
 </div>
 
 <div class="vista-tabs">
-    <a href="inventario.php" class="btn btn--sm <?= $vista === 'existencias' ? 'btn--primary is-activo' : 'btn--ghost' ?>">
-        <i class="ti ti-package"></i><?= e(t('inv.tab_existencias')) ?>
+    <a href="inventario.php" class="btn btn--sm <?= $vista === 'catalogo' ? 'btn--primary is-activo' : 'btn--ghost' ?>">
+        <i class="ti ti-package"></i><?= e(t('inv.tab_catalogo')) ?>
     </a>
     <a href="inventario.php?vista=solicitudes"
        class="btn btn--sm <?= $claseAvisoSolicitudes ?: ($vista === 'solicitudes' ? 'btn--primary' : 'btn--ghost') ?> <?= $vista === 'solicitudes' ? 'is-activo' : '' ?>"
@@ -339,32 +384,32 @@ if ($vista === 'solicitudes') {
     <div style="margin-top:1rem;padding:10px 14px;border-radius:var(--radius-lg);background:var(--bg-danger);color:var(--text-danger)"><?= htmlspecialchars($error) ?></div>
 <?php endif; ?>
 
-<?php if ($vista === 'existencias'): ?>
+<?php if ($vista === 'catalogo'): ?>
 <div class="filters" style="margin-top:1rem">
     <form method="GET" id="formFiltrosInventario" style="display:flex;gap:8px;flex-wrap:wrap;width:100%">
         <input type="text" name="buscar" class="input" placeholder="<?= e(t('inv.buscar')) ?>" value="<?= htmlspecialchars($fBuscar) ?>" style="flex:1;min-width:160px">
-        <select name="sucursal" class="select">
-            <option value=""><?= e(t('comun.todas_sucursales')) ?></option>
-            <?php foreach ($sucursales as $s): ?>
-                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['nombre']) ?></option>
-            <?php endforeach; ?>
-        </select>
         <select name="categoria" class="select">
             <option value=""><?= e(t('inv.todas_categorias')) ?></option>
             <?php foreach ($categorias as $c): ?>
                 <option value="<?= $c['id_categoria'] ?>" <?= $fCategoria == $c['id_categoria'] ? 'selected' : '' ?>><?= e(tValor('categoria', $c['nombre_categoria'])) ?></option>
             <?php endforeach; ?>
         </select>
-        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('comun.filtrar')) ?></button>
+        <select name="estado_producto" class="select">
+            <option value=""><?= e(t('inv.todos_estados')) ?></option>
+            <?php foreach (ESTADOS_PRODUCTO as $estado => $_): ?>
+                <option value="<?= $estado ?>" <?= $fEstadoProducto === $estado ? 'selected' : '' ?>><?= e(tValor('estado_producto', $estado)) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <?php // Sin botón "Filtrar": la búsqueda, la categoría y el estado se aplican solos ?>
     </form>
 </div>
 
 <div class="table-wrap">
     <table class="table" id="tblInventario">
         <thead><tr>
-            <th><?= e(t('comun.producto')) ?></th><th><?= e(t('comun.categoria')) ?></th><th><?= e(t('comun.sucursal')) ?></th><th><?= e(t('inv.col_existencias')) ?></th><th><?= e(t('comun.estado')) ?></th>
+            <th><?= e(t('comun.producto')) ?></th><th><?= e(t('comun.categoria')) ?></th><th class="cat-num"><?= e(t('inv.col_precio')) ?></th><th class="cat-num"><?= e(t('inv.col_precio_tiendas')) ?></th><th><?= e(t('inv.col_sucursales')) ?></th><th><?= e(t('inv.col_alta')) ?></th><th><?= e(t('comun.estado')) ?></th>
         </tr></thead>
-        <tbody id="tblInventarioBody"><?= renderFilasInventario($productos) ?></tbody>
+        <tbody id="tblInventarioBody"><?= renderFilasCatalogo($productos, $totalSucursales) ?></tbody>
     </table>
 </div>
 
@@ -426,7 +471,7 @@ if ($vista === 'solicitudes') {
         clearTimeout(espera);
         espera = setTimeout(refrescar, 250);
     });
-    form.elements['sucursal'].addEventListener('change', refrescar);
+    form.elements['estado_producto'].addEventListener('change', refrescar);
     form.elements['categoria'].addEventListener('change', refrescar);
     form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -455,7 +500,7 @@ if ($vista === 'solicitudes') {
         <select name="sucursal" class="select">
             <option value=""><?= e(t('comun.todas_sucursales')) ?></option>
             <?php foreach ($sucursales as $s): ?>
-                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['nombre']) ?></option>
+                <option value="<?= $s['id_sucursal'] ?>" <?= $fSucursal == $s['id_sucursal'] ? 'selected' : '' ?>><?= htmlspecialchars($s['etiqueta']) ?></option>
             <?php endforeach; ?>
         </select>
     </form>
@@ -876,6 +921,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (campo) campo.value = valor;
             });
             caja.querySelector('[name="nota"]').value = r.nota;
+            sincronizarSelects(caja);   // la categoría se llenó por código
         }
     }
 });
