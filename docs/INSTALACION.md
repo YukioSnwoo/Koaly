@@ -171,7 +171,7 @@ Deja el sitio encendido en Hostinger pero sin que nadie pueda entrar: cualquier 
 
 ## Impresora de tickets
 
-La caja imprime el ticket de venta, el arqueo, el retiro y el corte. Se configura en cada computadora, con el botón **Impresora** del encabezado de la caja. La configuración se guarda en esa computadora, no en la cuenta del cajero.
+La caja imprime el ticket de venta, el arqueo, el retiro y el corte. Se configura en cada computadora, desde el **menú de perfil** de la caja (arriba a la derecha) → **Impresora de tickets**. La configuración se guarda en esa computadora, no en la cuenta del cajero.
 
 | Cómo imprimir | Navegador | Qué hace falta |
 | :-- | :-- | :-- |
@@ -206,7 +206,7 @@ Safari no deja que una página web hable con USB ni con Bluetooth, ni que una p�
    - Lo deja arrancando solo al iniciar sesión.
 
    Al terminar muestra algo como `{"ok": true, "puerto": "USB POS-58"}` (o `"/dev/cu.POS58C7"` por Bluetooth).
-3. **En la caja (Safari):** *Impresora → Programa Koaly Impresora (Mac, sirve en Safari)*, ancho del papel, *Revisar conexión* e *Imprimir prueba*.
+3. **En la caja (Safari):** menú de perfil → *Impresora de tickets* → *Programa Koaly Impresora (Mac, sirve en Safari)*, ancho del papel, *Revisar conexión* e *Imprimir prueba*.
 
 Detalles:
 - Busca sola la impresora: primero por USB y luego entre los puertos Bluetooth (`/dev/cu.*`). En los dos casos, solo las que tienen nombre de térmica (POS, Printer, MTP, PT-210…); a una impresora de tinta nunca le manda el ticket. Para fijar una, edita `~/Library/Application Support/KoalyImpresora/config.json`: `usb` con la dirección que lista `/usr/libexec/cups/backend/usb` (por ejemplo `"usb://Printer/POS-58?serial=…"`), o `puerto_serie` (por ejemplo `"/dev/cu.POS58C7"`). Los cambios aplican desde el siguiente ticket.

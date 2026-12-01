@@ -53,6 +53,8 @@
 
     // "Cerrar sesión" abre la confirmación del panel: el menú no se queda abierto detrás
     menu.querySelector('.perfil-item--salir').addEventListener('click', () => cerrarMenu());
+    // Igual los renglones propios del panel (menuPerfil 'extras'): abren algo del panel
+    menu.querySelectorAll('[data-perfil-extra]').forEach(item => item.addEventListener('click', () => cerrarMenu()));
 
     function verVista(nombre) {
         menu.querySelectorAll('[data-perfil-vista]').forEach(v => { v.hidden = v.dataset.perfilVista !== nombre; });

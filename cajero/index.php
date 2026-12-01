@@ -52,11 +52,6 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
         <div class="user-info">
             <!-- Turno: arqueo (lo que debería haber), retiro parcial a la tómbola y corte -->
             <div class="caja-acciones">
-                <!-- Siempre disponible: la impresora se elige aunque la caja esté cerrada -->
-                <button type="button" class="corte-boton" id="btnImpresora" onclick="abrirImpresora()">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
-                    <span class="corte-boton-texto" data-i18n="impresora.boton"><?= e(t('impresora.boton')) ?></span>
-                </button>
                 <button type="button" class="corte-boton" id="btnPantallaCliente" onclick="abrirPantallaCliente()" disabled>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
                     <span class="corte-boton-texto" data-i18n="cliente.boton"><?= e(t('cliente.boton')) ?></span>
@@ -75,9 +70,17 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
                     <span class="corte-boton-texto" data-i18n="corte.boton"><?= e(t('corte.boton')) ?></span>
                 </button>
             </div>
+            <?php // La impresora se configura una vez por computadora: va en el menú de perfil, no en el encabezado.
+                  // Siempre disponible, aunque la caja esté cerrada. ?>
             <?= menuPerfil($pdo, (int) $_SESSION['id_usuario'], [
                 'idioma_accion' => 'idioma.php',
                 'salir'         => ['onclick' => "pedirSalir()"],
+                'extras'        => [[
+                    'onclick' => 'abrirImpresora()',
+                    'texto'   => t('impresora.titulo'),
+                    'i18n'    => 'impresora.titulo',
+                    'icono'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>',
+                ]],
             ]) ?>
         </div>
     </header>
@@ -2452,8 +2455,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             document.body.classList.toggle('caja-bloqueada', !abierta);
             document.querySelector('main.pos-layout').inert = !abierta;
             document.getElementById('cajaCerrada').hidden = abierta;
-            // La impresora se configura aunque la caja esté cerrada
-            document.querySelectorAll('.corte-boton:not(#btnImpresora)').forEach(boton => { boton.disabled = !abierta; });
+            document.querySelectorAll('.corte-boton').forEach(boton => { boton.disabled = !abierta; });
             pintarExcedente();
             avisarPantallaCliente();
 

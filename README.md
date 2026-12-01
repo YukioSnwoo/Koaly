@@ -162,7 +162,7 @@ No hay registro abierto: cada cuenta la crea alguien de un rol superior.
 
 La primera vez que entras eliges tu propia contraseña.
 
-Para la caja basta una computadora con un navegador actualizado (Chrome, Safari, Firefox, Brave u Opera). La pantalla del cliente necesita un segundo monitor conectado a la misma computadora, y los tickets salen por la impresora configurada en el navegador o directo a una térmica (botón **Impresora** de la caja).
+Para la caja basta una computadora con un navegador actualizado (Chrome, Safari, Firefox, Brave u Opera). La pantalla del cliente necesita un segundo monitor conectado a la misma computadora, y los tickets salen por la impresora configurada en el navegador o directo a una térmica (menú de perfil → **Impresora de tickets**).
 
 > [!NOTE]
 > ¿Quieres probar Koaly? Pide una cuenta de demostración a cualquier integrante del [equipo](#-equipo).
@@ -171,7 +171,7 @@ Para la caja basta una computadora con un navegador actualizado (Chrome, Safari,
 > Para correr Koaly en tu computadora o instalarlo en tu propio hosting, sigue la **[guía de instalación](docs/INSTALACION.md)**.
 
 > [!IMPORTANT]
-> **Instalación extra para la impresora térmica en Mac con Safari.** Safari no puede hablar directo con una impresora USB o Bluetooth. En la Mac de la caja conecta la térmica por cable USB (o Bluetooth) y corre una vez `bash impresora-mac/instalar.sh`. Luego, en la caja, elige *Impresora → Programa Koaly Impresora*. Los pasos completos están en la [guía de instalación](docs/INSTALACION.md#impresora-de-tickets). En Chrome o Edge no hace falta instalar nada.
+> **Instalación extra para la impresora térmica en Mac con Safari.** Safari no puede hablar directo con una impresora USB o Bluetooth. En la Mac de la caja conecta la térmica por cable USB (o Bluetooth) y corre una vez `bash impresora-mac/instalar.sh`. Luego, en la caja, abre el menú de perfil → *Impresora de tickets* y elige *Programa Koaly Impresora*. Los pasos completos están en la [guía de instalación](docs/INSTALACION.md#impresora-de-tickets). En Chrome o Edge no hace falta instalar nada.
 
 ---
 

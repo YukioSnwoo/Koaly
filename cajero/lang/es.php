@@ -360,7 +360,6 @@ return [
     'ticket.aviso' => 'Consulta nuestro aviso de privacidad en:',
 
     // impresora de tickets (cajero/impresora.js)
-    'impresora.boton' => 'Impresora',
     'impresora.titulo' => 'Impresora de tickets',
     'impresora.local' => 'Se guarda solo en esta computadora.',
     'impresora.modo' => 'Cómo imprimir',
@@ -391,7 +390,7 @@ return [
     'impresora.prueba_listo' => 'Si la regla y los acentos se ven completos, ya quedó.',
     'impresora.fallo' => 'No se pudo imprimir directo: {motivo} Se abre la ventana de impresión.',
     'impresora.error_sin_soporte' => 'Este navegador no puede conectarse directo a la impresora. Abre la caja en Chrome o Edge.',
-    'impresora.error_sin_elegir' => 'Todavía no hay impresora conectada. Ve a Impresora › Conectar impresora.',
+    'impresora.error_sin_elegir' => 'Todavía no hay impresora conectada. Ve a tu menú de perfil › Impresora de tickets › Conectar impresora.',
     'impresora.error_cancelado' => 'No se eligió ninguna impresora.',
     'impresora.error_usb_ocupada' => 'Otro programa está usando la impresora (normalmente el driver del sistema). Quítala de las impresoras del sistema o usa la ventana de impresión.',
     'impresora.error_usb_sin_salida' => 'Ese dispositivo USB no parece una impresora.',
