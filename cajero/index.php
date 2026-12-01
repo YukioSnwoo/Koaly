@@ -767,12 +767,12 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
 
         // nombreBusqueda y claveBusqueda se calculan al cargar el catálogo
         function coincideBusqueda(p, palabras) {
-            return palabras.every(w => p.nombreBusqueda.includes(w) || p.claveBusqueda.includes(w));
+            return palabras.every(w => p.nombreBusqueda.includes(w) || p.claveBusqueda.includes(w) || p.barrasBusqueda.includes(w));
         }
 
-        // El producto que agrega Enter: la clave exacta, o el único que coincide
+        // El producto que agrega Enter: la clave o el código de barras exactos (el escáner), o el único que coincide
         function productoDeBusqueda(filtro) {
-            const exacto = catalogo.find(p => p.claveBusqueda === filtro);
+            const exacto = catalogo.find(p => p.claveBusqueda === filtro || (p.barrasBusqueda && p.barrasBusqueda === filtro));
             if (exacto) return exacto;
             const palabras = palabrasDe(filtro);
             const coincidencias = catalogo.filter(p => coincideBusqueda(p, palabras));
@@ -809,7 +809,8 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
             if (numero !== numeroBusqueda) return;
             buscando(false);
 
-            const exacto = productos.find(p => normalizar(p.codigo) === normalizar(texto));
+            const buscado = normalizar(texto);
+            const exacto = productos.find(p => normalizar(p.codigo) === buscado || (p.codigo_barras && normalizar(p.codigo_barras) === buscado));
             if (exacto || productos.length === 1) {
                 agregarYLimpiar(exacto || productos[0]);
                 cargarCatalogo();   // para que su tarjeta aparezca
@@ -989,6 +990,7 @@ $verCajeroCss = filemtime(__DIR__ . '/cajero.css');
                 // Para el buscador, una vez por carga y no en cada tecla
                 p.nombreBusqueda = normalizar(p.nombre);
                 p.claveBusqueda = normalizar(p.codigo);
+                p.barrasBusqueda = normalizar(p.codigo_barras || '');   // EAN del empaque (sql/021)
             });
             if (catalogo.some(p => p.id_categoria === SIN_CATEGORIA)) {
                 categorias.push({ id: SIN_CATEGORIA, nombreBd: null });

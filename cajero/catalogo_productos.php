@@ -17,13 +17,20 @@ $stmt = $pdo->prepare("SELECT id_sucursal FROM Usuarios WHERE id_usuario = ? LIM
 $stmt->execute([$_SESSION['id_usuario']]);
 $idSucursal = (int) $stmt->fetchColumn();
 
-// Todas las categorías, aunque no tengan productos: el cajero las muestra igual
-$categorias = $pdo->query("SELECT id_categoria, nombre_categoria FROM Categorias ORDER BY nombre_categoria")->fetchAll();
+// Las categorías con algún producto a la venta (las del catálogo anterior, que quedaron
+// solo con productos descontinuados, no salen; las de agotados sí)
+$categorias = $pdo->query("
+    SELECT c.id_categoria, c.nombre_categoria
+    FROM Categorias c
+    WHERE EXISTS (SELECT 1 FROM Productos p WHERE p.id_categoria = c.id_categoria AND p.estado = 'Activo')
+    ORDER BY c.nombre_categoria
+")->fetchAll();
 
 // Mismos campos que buscar_producto.php (más la categoría), para que el catálogo
 // y el buscador agreguen al carrito el mismo objeto
 $stmt = $pdo->prepare("
-    SELECT p.id_producto, p.codigo, p.nombre, " . SQL_PRECIO_CAJA . " AS precio, p.imagen, p.id_categoria,
+    SELECT p.id_producto, p.codigo, " . columnaCodigoBarras($pdo) . " AS codigo_barras, p.nombre,
+           " . SQL_PRECIO_CAJA . " AS precio, p.imagen, p.id_categoria,
            COALESCE(ip.cantidad_disponible, 0) AS stock
     FROM Productos p
     LEFT JOIN Inventario_Sucursal ip ON ip.id_producto = p.id_producto AND ip.id_sucursal = ?

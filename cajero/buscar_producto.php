@@ -24,14 +24,17 @@ $stmt = $pdo->prepare("SELECT id_sucursal FROM Usuarios WHERE id_usuario = ? LIM
 $stmt->execute([$_SESSION['id_usuario']]);
 $idSucursal = (int) $stmt->fetchColumn();
 
+// El escáner manda el código de barras completo: ese se busca exacto
+$barras = columnaCodigoBarras($pdo);
 $stmt = $pdo->prepare("
-    SELECT p.id_producto, p.codigo, p.nombre, " . SQL_PRECIO_CAJA . " AS precio, p.imagen, COALESCE(ip.cantidad_disponible, 0) AS stock
+    SELECT p.id_producto, p.codigo, $barras AS codigo_barras, p.nombre, " . SQL_PRECIO_CAJA . " AS precio, p.imagen,
+           COALESCE(ip.cantidad_disponible, 0) AS stock
     FROM Productos p
     LEFT JOIN Inventario_Sucursal ip ON ip.id_producto = p.id_producto AND ip.id_sucursal = ?
-    WHERE (p.codigo LIKE ? OR p.nombre LIKE ?) AND p.estado = 'Activo'
+    WHERE (p.codigo LIKE ? OR p.nombre LIKE ? OR $barras = ?) AND p.estado = 'Activo'
     ORDER BY p.nombre
     LIMIT 20
 ");
-$stmt->execute([$idSucursal, "%$q%", "%$q%"]);
+$stmt->execute([$idSucursal, "%$q%", "%$q%", $q]);
 
 echo json_encode($stmt->fetchAll());
